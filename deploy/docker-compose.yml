@@ -1,0 +1,29 @@
+# Deploy API ke VPS: FastAPI + Caddy (HTTPS otomatis).
+# Jalankan dari folder deploy/:  docker compose up -d --build
+services:
+  api:
+    build: ../api
+    env_file: ../api/.env
+    restart: unless-stopped
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Isi API_DOMAIN di deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

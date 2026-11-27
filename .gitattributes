@@ -1,0 +1,16 @@
+# Normalisasi line ending (penting karena tim memakai WSL + Windows)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.mp3 binary
+*.m4a binary
+*.jar binary
+*.ttf binary
+*.otf binary

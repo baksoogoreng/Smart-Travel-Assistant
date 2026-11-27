@@ -1,0 +1,5 @@
+<resources>
+    <!-- English -->
+    <string name="setup_welcome">Welcome to %1$s</string>
+    <string name="setup_status">Project is ready. Start building features from docs/PRD.md.</string>
+</resources>

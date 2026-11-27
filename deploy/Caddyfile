@@ -1,0 +1,6 @@
+# Domain diambil dari env API_DOMAIN (deploy/.env).
+# Caddy otomatis membuat & memperpanjang sertifikat HTTPS (Let's Encrypt).
+{$API_DOMAIN} {
+    encode gzip
+    reverse_proxy api:8000
+}

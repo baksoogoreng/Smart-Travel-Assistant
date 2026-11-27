@@ -1,0 +1,9 @@
+# Setelah install pertama, kunci versi dengan: pip freeze > requirements.lock.txt
+fastapi
+uvicorn[standard]
+pydantic-settings
+firebase-admin
+google-genai
+httpx
+cachetools
+agora-token-builder

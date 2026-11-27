@@ -1,0 +1,131 @@
+rules_version = '2';
+
+// DRAFT — mengikuti PRD §10. Uji di Firebase Emulator sebelum deploy.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function eventPath(eventId) { return /databases/$(database)/documents/events/$(eventId); }
+    function memberPath(eventId) { return /databases/$(database)/documents/events/$(eventId)/members/$(me()); }
+
+    function isMember(eventId) { return signedIn() && exists(memberPath(eventId)); }
+    function isOrganizer(eventId) { return isMember(eventId) && get(memberPath(eventId)).data.role == 'organizer'; }
+    // Event belum arsip (memakai waktu server)
+    function isOpen(eventId) { return request.time <= get(eventPath(eventId)).data.endAt; }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---------- Users ----------
+    // Profil publik: hanya name, photoUrl, createdAt
+    match /users/{userId} {
+      allow read: if signedIn();
+      allow write: if signedIn() && me() == userId
+        && request.resource.data.keys().hasOnly(['name', 'photoUrl', 'createdAt']);
+
+      // Data pribadi (email, language, eventIds): hanya pemilik
+      match /private/{docId} {
+        allow read, write: if signedIn() && me() == userId;
+      }
+    }
+
+    // Hanya server (firebase-admin) yang membaca/menulis kode undangan
+    match /inviteCodes/{code} {
+      allow read, write: if false;
+    }
+
+    // ---------- Activities (milik user) ----------
+    match /activities/{activityId} {
+      allow read, update, delete: if signedIn() && resource.data.uid == me();
+      allow create: if signedIn() && request.resource.data.uid == me();
+    }
+
+    // ---------- Events ----------
+    match /events/{eventId} {
+      allow read: if isMember(eventId);
+      // Event dibuat lewat API (POST /events)
+      allow create: if false;
+      // Organizer mengedit saat belum arsip. endAt hanya boleh diperpanjang,
+      // atau diset ke waktu sekarang (Akhiri Event, pakai serverTimestamp).
+      allow update: if isOrganizer(eventId)
+        && request.time <= resource.data.endAt
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['organizerId', 'inviteCode', 'createdAt', 'startAt'])
+        && (request.resource.data.endAt >= resource.data.endAt || request.resource.data.endAt == request.time);
+      allow delete: if isOrganizer(eventId);
+
+      match /members/{memberId} {
+        allow read: if isMember(eventId);
+        allow create: if false; // lewat API (POST /events, POST /events/join)
+        allow update: if me() == memberId && onlyChanges(['lastReadAt']);
+        // keluar sendiri atau dikeluarkan organizer, hanya saat Event belum arsip
+        allow delete: if isOpen(eventId) && (me() == memberId || isOrganizer(eventId));
+      }
+
+      match /itinerary/{itemId} {
+        allow read: if isMember(eventId);
+        allow write: if isOrganizer(eventId) && isOpen(eventId);
+      }
+
+      match /messages/{msgId} {
+        allow read: if isMember(eventId);
+        allow create: if isMember(eventId) && isOpen(eventId)
+          && request.resource.data.senderId == me()
+          && request.resource.data.type in ['text', 'voice', 'announcement', 'photo', 'system']
+          && (request.resource.data.type != 'announcement' || isOrganizer(eventId));
+        allow update: if isMember(eventId) && (
+          // tandai sudah didengar (hanya menambah uid sendiri)
+          (onlyChanges(['listenedBy'])
+            && request.resource.data.listenedBy.toSet().difference(resource.data.listenedBy.toSet()).hasOnly([me()]))
+          // soft delete oleh pengirim atau organizer
+          || (onlyChanges(['deleted']) && isOpen(eventId)
+            && (resource.data.senderId == me() || isOrganizer(eventId)))
+        );
+        allow delete: if false;
+      }
+
+      match /locations/{memberId} {
+        allow read: if isMember(eventId);
+        allow create, update: if me() == memberId && isMember(eventId) && isOpen(eventId);
+        allow delete: if me() == memberId; // boleh membersihkan lokasi walau sudah arsip
+      }
+
+      match /freeTimeSessions/{sessionId} {
+        allow read: if isMember(eventId);
+        allow write: if isOrganizer(eventId) && isOpen(eventId);
+
+        match /checkins/{memberId} {
+          allow read: if isMember(eventId);
+          allow write: if me() == memberId && isMember(eventId) && isOpen(eventId);
+        }
+      }
+
+      match /photos/{photoId} {
+        allow read: if isMember(eventId);
+        allow create: if isMember(eventId) && isOpen(eventId) && request.resource.data.uploaderId == me();
+        // hapus oleh pengunggah atau organizer, juga setelah arsip
+        allow delete: if isMember(eventId) && (resource.data.uploaderId == me() || isOrganizer(eventId));
+        allow update: if false;
+      }
+
+      match /recap/{docId} {
+        allow read: if isMember(eventId);
+        allow write: if false; // hanya server
+      }
+
+      // Giliran bicara live push-to-talk
+      match /live/{docId} {
+        allow read: if isMember(eventId);
+        allow write: if docId == 'floor' && isMember(eventId) && isOpen(eventId) && (
+          isOrganizer(eventId)
+          // ambil giliran: kosong atau giliran lama sudah >65 detik
+          || (request.resource.data.speakerUid == me()
+            && (resource == null || resource.data.speakerUid == null
+              || resource.data.startedAt < request.time - duration.value(65, 's')))
+          // lepas giliran milik sendiri
+          || (resource != null && resource.data.speakerUid == me()
+            && request.resource.data.speakerUid == null)
+        );
+      }
+    }
+  }
+}

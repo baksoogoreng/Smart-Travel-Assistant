@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warna brand sementara, ganti saat identitas app final -->
+    <color name="brand_primary">#FF00796B</color>
+    <color name="brand_primary_night">#FF4DB6AC</color>
+    <color name="brand_secondary">#FFFF8F00</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

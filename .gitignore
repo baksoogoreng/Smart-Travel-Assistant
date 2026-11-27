@@ -1,0 +1,43 @@
+# ===== Secrets (JANGAN di-commit) =====
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*-firebase-adminsdk-*.json
+*.jks
+*.keystore
+
+# ===== OS / Editor =====
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
+
+# ===== Python (api/) =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# ===== Android (mobile-android/) =====
+# Android Studio juga membuat .gitignore sendiri di dalam mobile-android/
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+.idea/
+*.iml
+
+# ===== Firebase =====
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

@@ -1,0 +1,6 @@
+<resources>
+    <!-- Bahasa Indonesia (default). Setiap string baru WAJIB ditambahkan juga di values-en/strings.xml -->
+    <string name="app_name" translatable="false">Melancong</string>
+    <string name="setup_welcome">Selamat datang di %1$s</string>
+    <string name="setup_status">Project siap. Mulai kerjakan fitur dari docs/PRD.md.</string>
+</resources>
