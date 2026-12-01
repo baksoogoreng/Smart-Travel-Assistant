@@ -121,6 +121,19 @@ service cloud.firestore {
                .hasOnly([me()]);
       }
 
+      // Frame foto kustom: dipakai semua anggota di kamera, ditambah/dihapus organizer
+      match /frames/{frameId} {
+        allow read: if isMember(eventId);
+        allow create: if isOrganizer(eventId) && isOpen(eventId)
+          && request.resource.data.createdBy == me()
+          && request.resource.data.keys().hasOnly(['name', 'imageUrl', 'createdBy', 'createdAt'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 40
+          && request.resource.data.imageUrl is string
+          && request.resource.data.imageUrl.matches('https://res[.]cloudinary[.]com/.*');
+        allow delete: if isOrganizer(eventId);
+        allow update: if false;
+      }
+
       // SOS: dibuat & ditandai aman lewat API (POST /sos, /events/{id}/sos/{alertId}/resolve)
       match /sosAlerts/{alertId} {
         allow read: if isMember(eventId);

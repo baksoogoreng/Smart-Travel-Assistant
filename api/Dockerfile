@@ -11,6 +11,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY app ./app
+COPY scripts ./scripts
 
 # Service account Firebase di-mount ke /app/secrets (lihat api/secrets/README.md)
 RUN useradd --create-home appuser && mkdir -p /app/secrets && chown appuser /app/secrets

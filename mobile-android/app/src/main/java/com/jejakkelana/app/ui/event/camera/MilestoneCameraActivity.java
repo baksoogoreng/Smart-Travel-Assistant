@@ -7,10 +7,16 @@ import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.location.Location;
 import android.os.Bundle;
+import android.net.Uri;
+import android.text.InputFilter;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,9 +30,15 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.core.content.ContextCompat;
 
 import com.bumptech.glide.Glide;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.Query;
 import com.jejakkelana.app.R;
 import com.jejakkelana.app.data.model.Event;
+import com.jejakkelana.app.data.model.PhotoFrame;
 import com.jejakkelana.app.data.remote.Api;
 import com.jejakkelana.app.data.remote.ApiClient;
 import com.jejakkelana.app.data.remote.ApiError;
@@ -46,6 +58,9 @@ import com.jejakkelana.app.util.LocaleUtil;
 import com.jejakkelana.app.util.LocationHelper;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -57,14 +72,17 @@ import java.util.concurrent.Executors;
  * Kamera ber-frame (F10, F11; Figma "Kamera – Foto Milestone"). CameraX → bitmap → FrameRenderer →
  * simpan ke galeri + unggah ke album Event (Cloudinary + photos/{id}) + bagikan ke chat.
  * milestone = 0 berarti mode foto biasa (dibuka dari Album).
+ * Frame: template bawaan (tanpa, milestone 5K/10K/20K, kota) + frame kustom organizer (events/{id}/frames).
+ * Organizer menambah frame lewat kotak "+" dan menghapusnya dengan tekan lama.
  */
 public class MilestoneCameraActivity extends AppCompatActivity {
 
     private static final String EXTRA_EVENT = "eventId";
     private static final String EXTRA_MILESTONE = "milestone";
 
-    /** Pilihan frame: 0 = tanpa, 5000/10000/20000 = milestone, -1 = frame kota. */
-    private static final long FRAME_NONE = 0, FRAME_CITY = -1;
+    /** Pilihan frame: 0 = tanpa, 5000/10000/20000 = milestone, -1 = frame kota, -2 = frame kustom. */
+    private static final long FRAME_NONE = 0, FRAME_CITY = -1, FRAME_CUSTOM = -2;
+    private static final long MAX_FRAME_BYTES = 5L * 1024 * 1024;
 
     private ActivityMilestoneCameraBinding b;
     private String eventId;
@@ -78,6 +96,14 @@ public class MilestoneCameraActivity extends AppCompatActivity {
     private Location location;
     private Dto.ReverseGeocode area;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final List<PhotoFrame> customFrames = new ArrayList<>();
+    private PhotoFrame customFrame;
+    private Bitmap customBitmap;
+    private boolean organizer;
+    private ListenerRegistration framesReg;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickFrame =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), this::onFramePicked);
 
     private final ActivityResultLauncher<String> cameraPermission =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -121,7 +147,23 @@ public class MilestoneCameraActivity extends AppCompatActivity {
 
         Fs.event(eventId).get().addOnSuccessListener(s -> {
             event = s.toObject(Event.class);
+            buildFrames();
             bindOverlay();
+        });
+        Fs.members(eventId).document(Fs.uid()).get().addOnSuccessListener(s -> {
+            organizer = "organizer".equals(s.getString("role"));
+            buildFrames();
+        });
+        framesReg = Fs.frames(eventId).orderBy("createdAt", Query.Direction.ASCENDING).addSnapshotListener((q, e) -> {
+            if (q == null) return;
+            customFrames.clear();
+            for (DocumentSnapshot d : q.getDocuments()) {
+                PhotoFrame f = d.toObject(PhotoFrame.class);
+                if (f != null && f.imageUrl != null) customFrames.add(f);
+            }
+            // frame terpilih dihapus organizer → kembali tanpa frame
+            if (frame == FRAME_CUSTOM && (customFrame == null || !containsFrame(customFrame.id))) selectCustom(null);
+            buildFrames();
         });
         LocationHelper.current(this, loc -> {
             location = loc;
@@ -182,11 +224,163 @@ public class MilestoneCameraActivity extends AppCompatActivity {
             c.label.setTextColor(sel ? ContextCompat.getColor(this, R.color.jk_amber) : 0xFFFFFFFF);
             c.getRoot().setOnClickListener(v -> {
                 frame = f;
+                customFrame = null;
+                customBitmap = null;
                 buildFrames();
                 bindOverlay();
             });
             b.frames.addView(c.getRoot());
         }
+        // frame kustom organizer
+        for (PhotoFrame pf : customFrames) {
+            ItemFrameChoiceBinding c = ItemFrameChoiceBinding.inflate(getLayoutInflater(), b.frames, false);
+            boolean sel = frame == FRAME_CUSTOM && customFrame != null && pf.id.equals(customFrame.id);
+            c.text.setText("");
+            c.label.setText(pf.name);
+            c.icon.setImageTintList(null);
+            ViewGroup.LayoutParams lp = c.icon.getLayoutParams();
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            c.icon.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            Glide.with(this).load(pf.imageUrl).into(c.icon);
+            c.box.setForeground(sel ? ContextCompat.getDrawable(this, R.drawable.bg_frame_selected) : null);
+            c.label.setTextColor(sel ? ContextCompat.getColor(this, R.color.jk_amber) : 0xFFFFFFFF);
+            c.getRoot().setOnClickListener(v -> selectCustom(pf));
+            c.getRoot().setOnLongClickListener(v -> {
+                if (!organizer) return false;
+                confirmDeleteFrame(pf);
+                return true;
+            });
+            b.frames.addView(c.getRoot());
+        }
+        // organizer: tambah frame baru (selama Event belum arsip)
+        if (organizer && (event == null || !event.isArchived())) {
+            ItemFrameChoiceBinding c = ItemFrameChoiceBinding.inflate(getLayoutInflater(), b.frames, false);
+            c.icon.setImageResource(R.drawable.ic_plus);
+            c.text.setText("");
+            c.label.setText(R.string.camera_frame_add);
+            c.getRoot().setOnClickListener(v -> addFrameIntro());
+            b.frames.addView(c.getRoot());
+        }
+    }
+
+    private boolean containsFrame(String id) {
+        for (PhotoFrame f : customFrames) if (f.id.equals(id)) return true;
+        return false;
+    }
+
+    private void selectCustom(@Nullable PhotoFrame pf) {
+        customFrame = pf;
+        customBitmap = null;
+        frame = pf == null ? FRAME_NONE : FRAME_CUSTOM;
+        if (pf != null) {
+            // bitmap penuh untuk render hasil akhir 1080×1350
+            Glide.with(this).asBitmap().load(pf.imageUrl).override(FrameRenderer.W, FrameRenderer.H)
+                    .into(new com.bumptech.glide.request.target.CustomTarget<Bitmap>() {
+                        @Override
+                        public void onResourceReady(@NonNull Bitmap res, @Nullable com.bumptech.glide.request.transition.Transition<? super Bitmap> t) {
+                            if (customFrame == pf) customBitmap = res;
+                        }
+
+                        @Override
+                        public void onLoadCleared(@Nullable android.graphics.drawable.Drawable placeholder) {
+                        }
+                    });
+        }
+        buildFrames();
+        bindOverlay();
+    }
+
+    // ---------- kelola frame kustom (organizer) ----------
+
+    private void addFrameIntro() {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.camera_frame_add_title)
+                .setMessage(R.string.camera_frame_add_hint)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.camera_frame_pick, (d, w) -> pickFrame.launch(new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()))
+                .show();
+    }
+
+    private void onFramePicked(@Nullable Uri uri) {
+        if (uri == null) return;
+        String mime = getContentResolver().getType(uri);
+        if (!"image/png".equals(mime) && !"image/webp".equals(mime)) {
+            Ui.toast(this, R.string.camera_frame_format);
+            return;
+        }
+        File f = new File(getCacheDir(), "frame_" + System.currentTimeMillis() + ("image/png".equals(mime) ? ".png" : ".webp"));
+        try (InputStream in = getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(f)) {
+            if (in == null) throw new java.io.IOException("no stream");
+            byte[] buf = new byte[16 * 1024];
+            long total = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > MAX_FRAME_BYTES) {
+                    Ui.toast(this, R.string.camera_frame_too_big);
+                    return;
+                }
+                out.write(buf, 0, n);
+            }
+        } catch (Exception e) {
+            Ui.toast(this, R.string.err_upload);
+            return;
+        }
+        askFrameName(f, mime);
+    }
+
+    private void askFrameName(File f, String mime) {
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_input, null);
+        TextInputLayout layout = view.findViewById(R.id.inputLayout);
+        EditText input = view.findViewById(R.id.input);
+        layout.setHint(getString(R.string.camera_frame_name));
+        layout.setCounterEnabled(true);
+        layout.setCounterMaxLength(40);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(40)});
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.camera_frame_add_title)
+                .setView(view)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    String name = input.getText() == null ? "" : input.getText().toString().trim();
+                    uploadFrame(f, mime, name.isEmpty() ? getString(R.string.camera_frame_default_name) : name);
+                })
+                .show();
+    }
+
+    private void uploadFrame(File f, String mime, String name) {
+        Ui.toast(this, R.string.chat_uploading);
+        Context app = getApplicationContext();
+        CloudinaryUploader.upload(CloudinaryUploader.KIND_FRAME, eventId, f, mime, new CloudinaryUploader.Listener() {
+            @Override
+            public void onUploaded(String url, double d) {
+                Map<String, Object> doc = new HashMap<>();
+                doc.put("name", name);
+                doc.put("imageUrl", url);
+                doc.put("createdBy", Fs.uid());
+                doc.put("createdAt", FieldValue.serverTimestamp());
+                Fs.frames(eventId).document().set(doc)
+                        .addOnSuccessListener(x -> Ui.toast(app, R.string.camera_frame_added))
+                        .addOnFailureListener(e -> Ui.toast(app, R.string.err_upload));
+            }
+
+            @Override
+            public void onFailed(ApiError error) {
+                Ui.error(app, error);
+            }
+        });
+    }
+
+    private void confirmDeleteFrame(PhotoFrame pf) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.camera_frame_delete_title)
+                .setMessage(getString(R.string.camera_frame_delete_message, pf.name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> Fs.frames(eventId).document(pf.id).delete())
+                .show();
     }
 
     private String cityName() {
@@ -196,6 +390,10 @@ public class MilestoneCameraActivity extends AppCompatActivity {
 
     /** Pratinjau overlay frame sama dengan hasil render. */
     private void bindOverlay() {
+        boolean custom = frame == FRAME_CUSTOM && customFrame != null;
+        Ui.show(b.customOverlay, custom);
+        if (custom) Glide.with(this).load(customFrame.imageUrl).into(b.customOverlay);
+        else b.customOverlay.setImageDrawable(null);
         FrameRenderer.Spec s = spec();
         boolean framed = s != null;
         b.frameCard.setBackgroundResource(framed ? (s.blueTheme ? R.drawable.bg_story_blue : R.drawable.bg_milestone) : 0);
@@ -207,7 +405,13 @@ public class MilestoneCameraActivity extends AppCompatActivity {
         Ui.show(b.placeSticker, framed && s.place != null);
         Ui.show(b.caption, framed);
         Ui.show(b.captionSub, framed);
-        b.frameTitle.setVisibility(framed ? View.VISIBLE : View.INVISIBLE);
+        b.frameTitle.setVisibility(framed || custom ? View.VISIBLE : View.INVISIBLE);
+        if (custom) {
+            b.frameTitle.setBackgroundResource(R.drawable.bg_pill);
+            b.frameTitle.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.jk_amber));
+            b.frameTitle.setPadding(Ui.dp(this, 14), Ui.dp(this, 5), Ui.dp(this, 14), Ui.dp(this, 5));
+            b.frameTitle.setText(customFrame.name);
+        }
         if (!framed) return;
         b.frameTitle.setBackgroundResource(R.drawable.bg_pill);
         b.frameTitle.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.jk_amber));
@@ -225,7 +429,7 @@ public class MilestoneCameraActivity extends AppCompatActivity {
 
     @Nullable
     private FrameRenderer.Spec spec() {
-        if (frame == FRAME_NONE) return null;
+        if (frame == FRAME_NONE || frame == FRAME_CUSTOM) return null;
         FrameRenderer.Spec s = new FrameRenderer.Spec();
         String country = area != null && area.country != null ? area.country : (event != null ? event.destination : "");
         String flag = area != null && area.flag != null ? " " + area.flag : "";
@@ -282,6 +486,11 @@ public class MilestoneCameraActivity extends AppCompatActivity {
 
     private void capture() {
         if (imageCapture == null) return;
+        Bitmap overlay = frame == FRAME_CUSTOM ? customBitmap : null;
+        if (frame == FRAME_CUSTOM && overlay == null) {
+            Ui.toast(this, R.string.camera_frame_loading);
+            return;
+        }
         b.shutter.setEnabled(false);
         b.shutter.animate().scaleX(0.9f).scaleY(0.9f).setDuration(80).withEndAction(() ->
                 b.shutter.animate().scaleX(1f).scaleY(1f).setDuration(80).start()).start();
@@ -297,7 +506,8 @@ public class MilestoneCameraActivity extends AppCompatActivity {
                 if (frontCamera) m.postScale(-1, 1);
                 Bitmap upright = Bitmap.createBitmap(raw, 0, 0, raw.getWidth(), raw.getHeight(), m, true);
                 Bitmap scaled = Files.scaleDown(upright, 1600);
-                Bitmap result = spec == null ? FrameRenderer.plain(scaled) : FrameRenderer.render(MilestoneCameraActivity.this, scaled, spec);
+                Bitmap result = overlay != null ? FrameRenderer.overlay(scaled, overlay)
+                        : spec == null ? FrameRenderer.plain(scaled) : FrameRenderer.render(MilestoneCameraActivity.this, scaled, spec);
                 runOnUiThread(() -> onCaptured(result, spec));
             }
 
@@ -361,6 +571,7 @@ public class MilestoneCameraActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (framesReg != null) framesReg.remove();
         executor.shutdown();
         super.onDestroy();
     }

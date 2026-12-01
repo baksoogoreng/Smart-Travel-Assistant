@@ -43,5 +43,9 @@ def test_upload_signature(client, set_env, now, make_event):
 
     assert client.post("/uploads/signature", json={"kind": "photo"}, headers=auth("dimas")).json()["detail"]["code"] == "EVENT_ID_REQUIRED"
     assert client.post("/uploads/signature", json={"kind": "photo", "eventId": eid}, headers=auth("x")).status_code == 403
+    frame = client.post("/uploads/signature", json={"kind": "frame", "eventId": eid}, headers=auth("rani"))
+    assert frame.status_code == 200, frame.text
+    assert frame.json()["folder"] == f"smart-travel/events/{eid}/frames" and frame.json()["allowedFormats"] == "png,webp"
+    assert client.post("/uploads/signature", json={"kind": "frame", "eventId": eid}, headers=auth("dimas")).status_code == 403
     avatar = client.post("/uploads/signature", json={"kind": "avatar"}, headers=auth("dimas")).json()
     assert avatar["folder"] == "smart-travel/users/dimas" and avatar["resourceType"] == "image"

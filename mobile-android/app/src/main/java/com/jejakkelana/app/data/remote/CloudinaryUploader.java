@@ -31,6 +31,7 @@ public final class CloudinaryUploader {
     public static final String KIND_PHOTO = "photo";
     public static final String KIND_VOICE = "voice";
     public static final String KIND_AVATAR = "avatar";
+    public static final String KIND_FRAME = "frame";
 
     public interface Listener {
         void onUploaded(String secureUrl, double durationSec);

@@ -240,7 +240,14 @@ Join channel Agora `channel` dengan `uid` & `token`. Minta token baru sebelum `e
 
 ### Upload file (Cloudinary)
 
-`POST /uploads/signature` · body `{kind: photo|voice|avatar, eventId?}` → `UploadSignatureOut`
+`POST /uploads/signature` · body `{kind: photo|voice|avatar|frame, eventId?}` → `UploadSignatureOut`
+
+| `kind` | `eventId` | Siapa | Folder | Format |
+|---|---|---|---|---|
+| `photo` | wajib | anggota, Event belum arsip | `<root>/events/{id}/photos` | jpg, jpeg, png, webp, heic |
+| `voice` | wajib | anggota, Event belum arsip | `<root>/events/{id}/voices` | m4a, aac, mp3, ogg, opus, wav |
+| `frame` | wajib | **organizer**, Event belum arsip (`403 ORGANIZER_ONLY` kalau bukan) | `<root>/events/{id}/frames` | png, webp (transparan) |
+| `avatar` | – | user sendiri | `<root>/users/{uid}` | jpg, jpeg, png, webp |
 
 ```json
 { "uploadUrl": "https://api.cloudinary.com/v1_1/<cloud>/image/upload", "cloudName": "<cloud>", "apiKey": "123...",
@@ -248,7 +255,7 @@ Join channel Agora `channel` dengan `uid` & `token`. Minta token baru sebelum `e
   "allowedFormats": "jpg,jpeg,png,webp,heic", "signature": "a1b2..." }
 ```
 
-Lalu upload langsung dari HP (multipart `POST uploadUrl`) dengan field: `file`, `api_key`, `timestamp`, `folder`, `allowed_formats`, `signature` (semua nilai persis dari respons). Ambil `secure_url` dari respons Cloudinary dan simpan ke Firestore (`photos/{id}.imageUrl` atau `messages/{id}.audioUrl`). Signature berlaku ±1 jam. Voice message memakai `resourceType: video` (aturan Cloudinary untuk audio).
+Lalu upload langsung dari HP (multipart `POST uploadUrl`) dengan field: `file`, `api_key`, `timestamp`, `folder`, `allowed_formats`, `signature` (semua nilai persis dari respons). Ambil `secure_url` dari respons Cloudinary dan simpan ke Firestore (`photos/{id}.imageUrl`, `messages/{id}.audioUrl`, atau `frames/{id}.imageUrl`). Signature berlaku ±1 jam. Voice message memakai `resourceType: video` (aturan Cloudinary untuk audio).
 
 ## 5. Push Notification (FCM data message)
 
@@ -296,5 +303,6 @@ Event yang selesai karena tanggalnya lewat tidak punya pesan `event_ended` (tida
 | `events/{id}/photos/{id}` | `caption, placeName, milestone, steps, distanceKm, likedBy[]` | Album, stories, frame milestone |
 | `events/{id}/locations/{uid}` | `batteryPct` | Ditampilkan di layar SOS |
 | `events/{id}/sosAlerts/{alertId}` | (baru) | Hanya server |
+| `events/{id}/frames/{frameId}` | (baru) `name` (≤40), `imageUrl` (Cloudinary), `createdBy`, `createdAt` | Frame foto kustom: dibuat/dihapus organizer langsung ke Firestore (rules), dibaca semua anggota |
 | `activities/{id}` | `durationSec` | Leaderboard & rekap dihitung server |
 | `usernames/{username}` | `uid` | Hanya server |

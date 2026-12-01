@@ -3,7 +3,7 @@ PY ?= .venv/bin/python
 IMAGE ?= smart-travel-api
 PORT ?= 8000
 
-.PHONY: help install dev test lint check docker-build docker-run
+.PHONY: help install dev test lint check docker-build docker-run reset-data
 
 help:
 	@echo "make install       buat .venv + install dependency (pakai uv kalau ada)"
@@ -13,6 +13,7 @@ help:
 	@echo "make check         lint + test (sama seperti CI)"
 	@echo "make docker-build  build image $(IMAGE)"
 	@echo "make docker-run    jalankan image dengan .env + secrets/ di port $(PORT)"
+	@echo "make reset-data    bersihkan data testing (dry-run; CONFIRM=yes untuk hapus, ONLY=, KEEP_USERS=)"
 
 install:
 	@if command -v uv >/dev/null 2>&1; then \
@@ -29,7 +30,7 @@ test:
 	$(PY) -m pytest
 
 lint:
-	$(PY) -m ruff check app tests
+	$(PY) -m ruff check app tests scripts
 
 check: lint test
 
@@ -38,3 +39,9 @@ docker-build:
 
 docker-run:
 	docker run --rm -it --env-file .env -v "$(CURDIR)/secrets:/app/secrets:ro" -p $(PORT):8000 $(IMAGE)
+
+# Bersihkan data testing (Firestore + Auth + Cloudinary). Default dry-run. Lihat docs/RESET-AND-PROD.md
+ONLY ?= firestore,auth,cloudinary
+KEEP_USERS ?=
+reset-data:
+	$(PY) scripts/reset_data.py --only "$(ONLY)" --keep-users "$(KEEP_USERS)" $(if $(filter yes,$(CONFIRM)),--yes,)

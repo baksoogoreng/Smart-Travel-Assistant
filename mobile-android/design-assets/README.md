@@ -29,6 +29,13 @@ Ikon tambahan yang **tidak ada** di Figma (mail, at, person, close, send, share,
 
 > SVG yang di dalamnya berisi gambar PNG (logo, launcher) tidak bisa diimpor sebagai Vector Asset; dirender ke WebP. Kalau ada versi vektor murni, timpa saja.
 
+## Frame foto kustom (organizer, v0.10)
+
+Organizer bisa menambah frame sendiri dari kamera (kotak **+ Tambah**). Syarat file:
+- **PNG atau WebP** dengan **latar transparan** di area foto, rasio **4:5**, disarankan **1080×1350 px**, maks **5 MB**.
+- Gambar ditimpa penuh di atas foto (foto di-crop 4:5 dulu). Bagian transparan menampilkan foto.
+- Contoh siap edit: `frame-template-1080x1350.png` (biru, area foto transparan, ruang teks di bawah). Di Figma: buat frame 1080×1350, kosongkan area foto, export PNG.
+
 ## Daftar awal yang diminta
 
 | Prioritas | Aset | Nama file (taruh di `incoming/`) | Format & ukuran | Dipakai di |

@@ -76,6 +76,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent" />
 
+            <!-- Pratinjau frame kustom organizer (PNG transparan) -->
+            <ImageView
+                android:id="@+id/customOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:visibility="gone"
+                android:contentDescription="@null" />
+
             <TextView
                 android:id="@+id/badge"
                 android:layout_width="wrap_content"

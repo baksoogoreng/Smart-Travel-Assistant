@@ -47,6 +47,15 @@ public final class FrameRenderer {
         return out;
     }
 
+    /** Frame kustom organizer: foto di-crop 4:5 lalu gambar frame (transparan) ditimpa penuh 1080×1350. */
+    public static Bitmap overlay(Bitmap photo, Bitmap frame) {
+        Bitmap out = plain(photo);
+        Canvas c = new Canvas(out);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        c.drawBitmap(frame, null, new RectF(0, 0, W, H), p);
+        return out;
+    }
+
     public static Bitmap render(Context ctx, Bitmap photo, Spec s) {
         Bitmap out = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);

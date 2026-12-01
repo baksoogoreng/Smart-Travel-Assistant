@@ -14,6 +14,7 @@ KINDS = {
     "photo": ("image", "jpg,jpeg,png,webp,heic"),
     "voice": ("video", "m4a,aac,mp3,ogg,opus,wav"),  # Cloudinary menyimpan audio sebagai resource "video"
     "avatar": ("image", "jpg,jpeg,png,webp"),
+    "frame": ("image", "png,webp"),  # frame foto kustom organizer: PNG/WebP transparan 4:5
 }
 
 

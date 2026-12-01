@@ -47,6 +47,11 @@ docker compose --profile https down            # stop
 
 Setelah mengubah `api/.env`, jalankan ulang `up -d` supaya container dibuat ulang dengan nilai baru.
 
+```bash
+docker compose exec api python scripts/reset_data.py         # cek data testing (dry-run)
+docker compose exec api python scripts/reset_data.py --yes   # hapus (lihat docs/RESET-AND-PROD.md)
+```
+
 ## Belum Pakai Domain?
 
 Pakai Render dulu (lihat `api/README.md`). URL-nya sudah HTTPS (`https://<nama>.onrender.com`), jadi saat pindah ke VPS cukup ganti `remoteApiUrl` di Android.

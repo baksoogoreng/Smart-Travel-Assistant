@@ -2,7 +2,7 @@
 
 Repo: Smart Travel Assistant · Package Android: `com.jejakkelana.app`
 
-Aplikasi Android untuk manajemen perjalanan berkelompok: Event, chat & voice, itinerary, live location, sesi free time, AI explorer (Gemini), activity tracker, dan album. Detail produk di [docs/PRD.md](docs/PRD.md), kontrak API untuk tim mobile di [docs/API.md](docs/API.md), setup akun layanan di [docs/SETUP-SERVICES.md](docs/SETUP-SERVICES.md).
+Aplikasi Android untuk manajemen perjalanan berkelompok: Event, chat & voice, itinerary, live location, sesi free time, AI explorer (Gemini), activity tracker, dan album. Detail produk di [docs/PRD.md](docs/PRD.md), kontrak API untuk tim mobile di [docs/API.md](docs/API.md), setup akun layanan di [docs/SETUP-SERVICES.md](docs/SETUP-SERVICES.md), bersihkan data testing & rilis produksi di [docs/RESET-AND-PROD.md](docs/RESET-AND-PROD.md).
 
 ## Struktur Repo
 
@@ -12,7 +12,7 @@ Smart-Travel-Assistant/
 ├── api/                # Backend FastAPI (Python): Event, free time, SOS, push, AI, places, cuaca, rute, rekap
 ├── firebase/           # Firestore Security Rules, indexes, konfigurasi emulator
 ├── deploy/             # Docker Compose + Caddy untuk deploy API ke VPS
-└── docs/               # PRD, kontrak API, setup akun layanan, concept brief
+└── docs/               # PRD, kontrak API, setup akun layanan, reset data & produksi, concept brief
 ```
 
 | Folder | Isi | Penanggung jawab |

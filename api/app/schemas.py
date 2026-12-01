@@ -407,8 +407,8 @@ class VoiceTokenOut(BaseModel):
 
 
 class UploadSignatureIn(BaseModel):
-    kind: Literal["photo", "voice", "avatar"]
-    eventId: str | None = Field(default=None, description="Wajib untuk photo & voice")
+    kind: Literal["photo", "voice", "avatar", "frame"]
+    eventId: str | None = Field(default=None, description="Wajib untuk photo, voice & frame (frame: organizer saja)")
 
 
 class UploadSignatureOut(BaseModel):

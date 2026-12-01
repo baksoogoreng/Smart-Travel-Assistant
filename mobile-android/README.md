@@ -11,7 +11,8 @@
 2. **Firebase:** `app/google-services.json` sudah ada (project `jejakkelana-d251e`). Tambahkan SHA-1 debug masing-masing anggota di Firebase Console (`./gradlew signingReport`).
 3. **URL API**
    - Lokal (USB): tambahkan di `local.properties` → `api.baseUrl.debug=http://localhost:8000/`, jalankan API (`cd api && make dev`), lalu `adb reverse tcp:8000 tcp:8000`.
-   - Produksi: ganti `remoteApiUrl` di `app/build.gradle.kts` (sekarang masih `https://api.example.com/`).
+   - Produksi: ganti `remoteApiUrl` di `app/build.gradle.kts` (sekarang masih `https://api.example.com/`). Build APK release & isi APK: [`docs/RESET-AND-PROD.md`](../docs/RESET-AND-PROD.md).
+   - Debug di HP: `adb reverse tcp:8000 tcp:8000` hilang setiap HP dicabut/adb restart. Kalau app "can't reach", jalankan lagi.
 4. **Firestore Rules:** deploy dulu `firebase/firestore.rules` (lihat `firebase/README.md`), karena app membaca/menulis Firestore langsung.
 5. Build → Run di HP fisik.
 
@@ -83,12 +84,14 @@ Semua teks di `values/strings.xml` (ID) dan `values-en/strings.xml` (EN), dibuat
 1. Register (username unik) → Home → Buat Event → kode undangan → HP kedua Gabung (kode / link `jejakkelana://join/KODE`).
 2. Jadwal: tambah itinerary (cari lokasi) → HP kedua menerima pesan sistem + push (item hari ini).
 3. Chat: teks, tahan mic (voice + transkrip), pengumuman (organizer), foto, "Ajak teman" dari detail tempat.
-4. Share lokasi ON di kedua HP → tab Peta. Organizer: Mulai free time (radius 500 m) → banner hitung mundur, "Ingatkan", check-in otomatis saat sampai titik kumpul (atau mock location).
+4. Share lokasi ON di kedua HP → tab Peta. Organizer: Mulai free time (radius default 5 km) → banner hitung mundur, "Ingatkan", check-in otomatis saat sampai titik kumpul (atau mock location).
 5. Home/Explore: rekomendasi, Tanya AI, detail tempat (Kata AI, galeri, rute) → Navigasi ke sini (kompas).
-6. Aktivitas: Mulai tracking, jalan → langkah & rute; milestone → kamera frame → album & chat.
-7. SOS: tahan 3 detik / guncang 3× → HP lain notifikasi + layar SOS diterima → Tandai aman.
-8. Live: toggle Live di chat kedua HP → tahan mic → suara terdengar langsung + tersimpan sebagai voice.
-9. Organizer: Lainnya → Akhiri Event → tab pertama jadi Rekap (statistik, stories, cerita AI, bagikan).
-10. Pengaturan: ganti bahasa ke English → UI & notifikasi berbahasa Inggris.
+6. Home → kartu Langkah → Aktivitas: Mulai tracking, jalan → langkah & rute; milestone → kamera frame → album & chat.
+7. Tab Foto → Ambil foto: pilih template (tanpa/milestone/kota). Organizer: kotak **+ Tambah** → PNG transparan 4:5 → frame muncul di kamera HP kedua; tekan lama untuk hapus. Contoh: `design-assets/frame-template-1080x1350.png`.
+8. SOS: tahan 3 detik / guncang 3× → HP lain notifikasi + layar SOS diterima → Tandai aman.
+9. Live: toggle Live di chat kedua HP → tahan mic → suara terdengar langsung + tersimpan sebagai voice.
+10. Organizer: Lainnya → Akhiri Event → tab Home (tengah) jadi Rekap (statistik, stories, cerita AI, bagikan).
+11. Chat: tombol bulat melayang di tiap tab, badge belum dibaca; wheel bisa diusap turun.
+12. Pengaturan: ganti bahasa ke English → UI & notifikasi berbahasa Inggris.
 
 **Tips:** mock location (Developer options) untuk simulasi di destinasi; step counter & kompas hanya di HP fisik; matikan battery optimization (Xiaomi/Oppo/Vivo) kalau push tidak masuk.

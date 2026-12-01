@@ -61,6 +61,10 @@ public final class Fs {
         return event(eventId).collection("photos");
     }
 
+    public static CollectionReference frames(String eventId) {
+        return event(eventId).collection("frames");
+    }
+
     public static CollectionReference sosAlerts(String eventId) {
         return event(eventId).collection("sosAlerts");
     }

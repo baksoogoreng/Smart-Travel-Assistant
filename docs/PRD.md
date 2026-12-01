@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi dokumen | 0.9 (draft) |
+| Versi dokumen | 0.10 (draft) |
 | Tanggal | 1 Desember 2026 |
 | Tim | 2 orang |
 | Timeline | 7 hari (1 minggu) |
@@ -38,7 +38,15 @@
 - **Kamera**: mode Foto/Milestone/Bersama, pilihan frame (milestone & kota), caption otomatis.
 - **Rekap**: stories per hari & milestone (tap kiri/kanan, tahan untuk jeda), **balas** (pesan chat dengan `replyTo`) dan **like** story, simpan ke galeri, album polaroid dengan filter.
 - **Geofence** check-in & keluar area dihitung di foreground service share lokasi (tanpa izin lokasi background).
-- **Review tim (1 Des):** urutan wheel **Jadwal · Foto · Home · Peta · Lainnya** (Home di tengah; Rekap saat arsip). Chat keluar dari wheel menjadi **tombol chat melayang** (bulat, badge belum dibaca) di semua tab dan dibuka layar penuh. Slot Chat diganti **Foto** (album + kamera). Wheel bisa diusap ke bawah / turun otomatis saat scroll, muncul lagi lewat pegangan. Kartu **langkah hari ini** pindah ke Home. Radius area eksplorasi default **5 km** (pilihan: tanpa batas, 1, 2, 5 km). Semua teks memakai **Inter** (kecuali aksen).
+
+**Perubahan v0.10 (review tim setelah uji di HP, 1 Des):**
+- **Navigasi:** wheel menjadi **Jadwal · Foto · Home · Peta · Lainnya** (Home di tengah; Rekap saat arsip). Chat keluar dari wheel menjadi **tombol chat melayang** (bulat, badge belum dibaca) di semua tab dan dibuka layar penuh. Slot Chat diganti tab **Foto** (album + kamera). Wheel bisa diusap ke bawah / turun otomatis saat scroll dan muncul lagi lewat pegangan; tersembunyi saat keyboard terbuka.
+- **Home:** kartu **langkah hari ini** pindah dari Lainnya ke Home, dengan tombol ke halaman Aktivitas.
+- **Free time:** radius area eksplorasi default **5 km** (pilihan: tanpa batas, 1, 2, 5 km).
+- **Tipografi:** semua teks memakai **Inter**, kecuali aksen (logo, kata miring di Rekap).
+- **Frame foto kustom:** selain template bawaan (tanpa frame, milestone 5K/10K/20K, frame kota), **organizer bisa menambah frame** (PNG/WebP transparan 4:5, maks 5 MB) yang langsung bisa dipakai semua anggota di kamera, dan menghapusnya (tekan lama). Disimpan di `events/{id}/frames`, file di Cloudinary lewat `POST /uploads/signature` `kind: frame` (khusus organizer).
+- **Aset final** dari desainer dipasang: ikon launcher, logo, ikon notifikasi, ilustrasi empty state.
+- **Operasional:** script `make reset-data` untuk membersihkan data testing (Firestore, Auth, Cloudinary) sebelum produksi; panduan di `docs/RESET-AND-PROD.md`.
 
 ---
 
@@ -117,15 +125,16 @@ Semua fitur ada di dalam Event. Tampilannya memakai bottom navigation dengan 5 t
 └──────────────────────────────────────────────┘
 ```
 
-> **v0.9:** urutan tab final mengikuti Figma: **Home** (agenda + Explore) · Chat · Jadwal · Peta · Lainnya (lihat changelog). Tabel di bawah tetap berlaku untuk isi tiap tab; Explore kini ada di tab Home.
+> **v0.10:** urutan wheel final: **Jadwal · Foto · Home** (tengah; agenda, langkah hari ini, Explore/AI) **· Peta · Lainnya**. Chat dibuka dari **tombol melayang** di semua tab. Diagram di atas adalah rancangan awal; tabel di bawah sudah mengikuti versi final.
 
 | Tab | Isi |
 |---|---|
-| **Chat** | Chat Event: teks, voice message (tahan tombol mic), pengumuman organizer (di-pin di atas), dan pesan sistem otomatis |
 | **Jadwal** | Itinerary/rundown. Organizer: tambah/edit/hapus, tandai meeting point, **Mulai Free Time** |
+| **Foto** | Album Event (filter semua/milestone/punyaku/per hari) + kamera ber-frame + unggah dari galeri |
+| **Home** | Agenda hari ini, **langkah hari ini** (→ Aktivitas), Explore/AI: tempat sekitar, tanya AI, place insight, cuaca |
 | **Peta** | Peta anggota yang share lokasi, meeting point, lokasi itinerary, rute pulang + kompas saat free time |
-| **Explore** | AI Free Time Explorer: tempat sekitar, tanya AI, place insight, cuaca |
-| **Lainnya** | Aktivitas saya (langkah & rute), Album Event, Anggota & status check-in, Info Event & kode undangan, Keluar Event (organizer: Perpanjang Event, Akhiri Event, Hapus Event) |
+| **Lainnya** | Anggota & status check-in, Info Event & kode undangan, Pengaturan, Keluar Event (organizer: Perpanjang Event, Akhiri Event, Hapus Event) |
+| 💬 *tombol melayang* | Chat Event layar penuh: teks, voice message (tahan tombol mic), pengumuman organizer (di-pin di atas), pesan sistem otomatis |
 
 **Mode arsip:** saat Event sudah diarsipkan, tab pertama berganti menjadi **Rekap**. Chat tetap bisa dibuka tapi kolom input disembunyikan. Tab Peta menampilkan rute perjalanan, dan tab Explore disembunyikan. Toggle Share Lokasi, SOS, dan banner free time tidak tampil.
 
@@ -162,6 +171,7 @@ Supaya semua kejadian penting tercatat di satu tempat, app/server otomatis mempo
 | Check-in di meeting point | ✅ | ✅ |
 | AI Explore, tracking langkah & rute, foto milestone | ✅ | ✅ |
 | Unggah foto ke album | ✅ | ✅ |
+| Tambah/hapus frame foto kustom (dipakai semua anggota) | ✅ | ❌ (pakai saja) |
 | Hapus foto album | ✅ semua foto | ✅ hanya foto sendiri |
 | Hapus pesan chat | ✅ semua pesan | ✅ hanya pesan sendiri |
 | Tombol SOS | ✅ | ✅ |
@@ -279,6 +289,8 @@ Lapisan tambahan di atas F5. F5 wajib selesai dulu. Kalau F5b gagal atau tidak s
 ### F10. Milestone & Foto Ber-frame
 - Milestone di 5.000, 10.000, dan 20.000 langkah: muncul notifikasi "Selamat! 10K langkah menjelajah Tokyo!", pesan sistem di chat, dan fitur foto milestone terbuka.
 - Kamera (CameraX) dengan frame/twibbon overlay sesuai milestone, plus caption otomatis: jumlah langkah, nama kota, tanggal (contoh: "10K Steps in Japan 🇯🇵").
+- **Template bawaan** selalu ada: tanpa frame, milestone 5K/10K/20K (sesuai langkah yang dicapai), frame kota (biru).
+- **Frame kustom organizer (v0.10):** organizer menambah frame dari kotak "+ Tambah" di kamera (PNG/WebP transparan rasio 4:5, disarankan 1080×1350, maks 5 MB, nama maks 40 karakter). Frame langsung muncul di kamera semua anggota; bagian transparan diisi foto. Organizer menghapus frame dengan tekan lama (foto yang sudah diambil tidak berubah).
 - Foto disimpan ke galeri HP dan bisa diunggah ke album Event dan dibagikan ke chat.
 
 ### F11. Album Event (Travel Memories)
@@ -482,6 +494,7 @@ events/{eventId}
   freeTimeSessions/{id}    startAt, endAt, meetingLat, meetingLng, meetingName, radiusM, active, createdBy, createdAt
     checkins/{uid}         status ("out"|"returned"), checkedInAt, method ("auto"|"manual")
   photos/{id}              imageUrl, uploaderId, lat, lng, caption, milestone, createdAt
+  frames/{id}              name, imageUrl, createdBy, createdAt     (frame foto kustom organizer)
 
 activities/{activityId}    (data tracking milik user)
   uid, eventId, startAt, endAt, steps, distanceM, polyline (encoded), isEstimated
@@ -507,6 +520,7 @@ activities/{activityId}    (data tracking milik user)
 - `itinerary` dan pesan bertipe `announcement` hanya bisa ditulis organizer.
 - Pesan chat dibuat dengan `senderId == auth.uid`. Pesan hanya bisa dihapus (soft delete) oleh pengirim atau organizer.
 - `photos/{id}` hanya bisa dihapus oleh `uploaderId` atau organizer.
+- `frames/{id}` hanya dibuat/dihapus organizer selama Event belum arsip (URL wajib Cloudinary), dibaca semua anggota.
 - `locations/{uid}` dan `checkins/{uid}` hanya bisa ditulis oleh pemiliknya.
 - `inviteCodes` tidak bisa dibaca dari app; join dilakukan lewat endpoint server.
 
@@ -537,7 +551,7 @@ Kontrak lengkap (body, respons, kode error, payload push, kode pesan sistem) ada
 | POST | `/ai/recommend` | Rekomendasi Gemini dari daftar tempat OSM |
 | POST | `/ai/place-insight` | Sejarah, fakta, makanan, oleh-oleh, tips |
 | POST | `/voice/token` | Token Agora live push-to-talk |
-| POST | `/uploads/signature` | Signature upload Cloudinary (foto, voice, avatar) |
+| POST | `/uploads/signature` | Signature upload Cloudinary (foto, voice, avatar, frame kustom organizer) |
 | GET/PUT | `/users/me` | Profil + username unik + nomor HP + bahasa |
 | GET | `/users/username-available` | Cek username sebelum register (tanpa auth) |
 | POST | `/events/{id}/sos/{alertId}/resolve` | Tandai SOS sudah aman |
@@ -688,7 +702,9 @@ Smart-Travel-Assistant/
 - Event otomatis menjadi arsip setelah selesai: chat read-only dan ada Rekap Perjalanan.
 - Organizer bisa memperpanjang Event kapan saja selama belum arsip, dan mendapat pengingat perpanjangan di hari terakhir. Event yang sudah arsip tidak bisa dibuka kembali.
 - Voice memakai pendekatan hybrid: live push-to-talk (Agora) untuk anggota yang online + voice message tersimpan untuk semua. Live push-to-talk berstatus stretch goal dengan voice message sebagai cadangan.
+- Chat diakses dari tombol melayang di semua tab (bukan tab wheel); tab Foto menggantikan slot Chat (v0.10).
+- Frame foto: template bawaan + frame kustom yang ditambahkan organizer (v0.10).
+- Data testing dibersihkan dengan `make reset-data` sebelum rilis (v0.10).
 
 **Masih terbuka**
-- Ikon launcher & ikon notifikasi final (daftar ekspor: `mobile-android/design-assets/README.md`).
 - Field Firestore tambahan v0.9 dirangkum di `docs/API.md` §7.

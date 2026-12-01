@@ -79,6 +79,8 @@ docker run -d --name smart-travel-api --restart unless-stopped \
 3. `GET /health` → semua integrasi yang dibutuhkan bernilai `true`
 4. Ganti `remoteApiUrl` di `mobile-android/app/build.gradle.kts` kalau domain berubah
 
+Sebelum rilis, bersihkan data testing dengan `make reset-data` (dry-run; `CONFIRM=yes` untuk menghapus). Panduan lengkap reset + migrasi produksi + build APK release: [`docs/RESET-AND-PROD.md`](../docs/RESET-AND-PROD.md).
+
 Jalankan dengan **1 worker** (default di Dockerfile). Cache dan rate limit disimpan di memori proses.
 
 ## Struktur
@@ -98,6 +100,7 @@ api/
 │       ├── recap.py           rekap perjalanan
 │       ├── places.py, weather.py, routing.py, geocode.py   OSM & Open-Meteo
 │       └── push.py, agora.py, cloudinary.py, http.py
+├── scripts/reset_data.py  # bersihkan data testing (make reset-data), ikut masuk image Docker
 ├── tests/                 # pytest, tanpa jaringan: Firestore/FCM/Gemini palsu (tests/fakes.py), HTTP di-mock
 ├── secrets/               # service account (tidak di-commit)
 ├── Dockerfile, Makefile, pyproject.toml, requirements*.txt, .env.example
