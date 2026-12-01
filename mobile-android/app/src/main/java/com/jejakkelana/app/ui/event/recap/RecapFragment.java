@@ -72,6 +72,9 @@ public class RecapFragment extends Fragment implements PhotoGridAdapter.Listener
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         vm = new ViewModelProvider(requireActivity()).get(EventViewModel.class);
+        if (requireActivity() instanceof com.jejakkelana.app.ui.event.EventHubActivity) {
+            ((com.jejakkelana.app.ui.event.EventHubActivity) requireActivity()).bindWheelScroll((androidx.core.widget.NestedScrollView) b.getRoot());
+        }
         Ui.padTopForStatusBar(b.shareCard);
         b.backButton.setOnClickListener(v -> requireActivity().finish());
         adapter = new PhotoGridAdapter(this);

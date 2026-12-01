@@ -22,18 +22,18 @@
 | Sign In / Register / Lengkapi profil | `ui.auth.AuthActivity` | Figma "Login Register" |
 | Home (daftar Event), Buat & Gabung Event | `ui.home.*` | Baru, gaya Figma |
 | Profil & Pengaturan | `ui.settings.SettingsActivity` | Baru |
-| Event Hub + bottom nav Wheel | `ui.event.EventHubActivity`, `ui.common.WheelNavView` | Figma "Bottom Nav / Wheel" |
-| Tab Home (Explore) | `ui.event.explore.ExploreFragment` | Figma "Home – Explore" |
+| Event Hub + bottom nav Wheel (Jadwal · Foto · **Home** · Peta · Lainnya; bisa diusap turun / auto-hide saat scroll) + tombol chat melayang | `ui.event.EventHubActivity`, `ui.common.WheelNavView` | Figma "Bottom Nav / Wheel" + review tim |
+| Tab Home (Explore + kartu langkah hari ini) | `ui.event.explore.ExploreFragment` | Figma "Home – Explore" |
 | Tanya AI | `ui.event.explore.AskAiSheet` | Baru |
 | Detail tempat | `ui.event.explore.PlaceDetailActivity` | Figma "Place Detail – Senso-ji" |
-| Tab Chat + voice + pengumuman | `ui.event.chat.ChatFragment` | Figma "Chat – Voice Message" |
+| Chat (layar penuh dari tombol melayang) + voice + pengumuman | `ui.event.chat.ChatActivity` + `ChatFragment` | Figma "Chat – Voice Message" |
 | Walkie-talkie (live) | `ui.event.chat.PushToTalkActivity` | Figma "Voice – Push to Talk" |
 | Tab Jadwal | `ui.event.schedule.ScheduleFragment` | Figma "Itinerary – Organizer" |
 | Editor itinerary, Mulai free time | `ItineraryEditActivity`, `StartFreeTimeSheet` | Baru |
 | Tab Peta | `ui.event.map.MapFragment` | Figma "Peta Live – Organizer" |
 | Tab Lainnya, Info Event, Anggota | `ui.event.more.*` | Baru |
+| Tab Foto (album + kamera) | `ui.event.more.album.AlbumFragment` | Gaya Figma "Polaroid" |
 | Aktivitas (langkah) | `ui.event.more.activity.TrackerActivity` | Figma "Aktivitas – Langkah" |
-| Album | `ui.event.more.album.AlbumActivity` | Gaya Figma "Polaroid" |
 | Kamera milestone | `ui.event.camera.MilestoneCameraActivity` | Figma "Kamera – Foto Milestone" |
 | Rekap (tab pertama saat arsip), Stories | `ui.event.recap.*` | Figma "Recap – Album", "Recap – Story" |
 | SOS, SOS diterima | `ui.event.sos.*` | Figma "SOS – Tahan…", "SOS – Diterima" |

@@ -194,7 +194,9 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
             Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
             boolean keyboard = ime.bottom > 0;
             ViewGroup.LayoutParams lp = b.wheelSpace.getLayoutParams();
-            lp.height = keyboard ? ime.bottom : WheelNavView.coverHeight(v) + nav.bottom - Ui.dp(requireContext(), 18);
+            boolean inHub = requireActivity() instanceof EventHubActivity;
+            lp.height = keyboard ? ime.bottom
+                    : inHub ? WheelNavView.coverHeight(v) + nav.bottom - Ui.dp(requireContext(), 18) : nav.bottom;
             b.wheelSpace.setLayoutParams(lp);
             return insets;
         });
@@ -553,21 +555,25 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
 
     @Override
     public void onSystemAction(Message m) {
-        EventHubActivity a = (EventHubActivity) requireActivity();
         String code = m.systemCode == null ? "" : m.systemCode;
+        int tab;
         switch (code) {
             case "sos":
                 startActivity(SosAlertActivity.intent(requireContext(), vm.eventId(), m.param("alertId")));
-                break;
+                return;
             case "event_ended":
-                a.selectTab(EventHubActivity.TAB_HOME);
+                tab = EventHubActivity.TAB_HOME;
                 break;
             case "freetime_started":
-                a.selectTab(EventHubActivity.TAB_MAP);
+                tab = EventHubActivity.TAB_MAP;
                 break;
             default:
-                a.selectTab(EventHubActivity.TAB_SCHEDULE);
+                tab = EventHubActivity.TAB_SCHEDULE;
         }
+        // chat berada di ChatActivity: kembali ke Event Hub pada tab yang dituju
+        startActivity(EventHubActivity.intent(requireContext(), vm.eventId(), tab)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        if (!(requireActivity() instanceof EventHubActivity)) requireActivity().finish();
     }
 
     @Override

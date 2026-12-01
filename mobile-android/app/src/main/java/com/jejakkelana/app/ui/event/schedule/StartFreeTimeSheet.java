@@ -35,7 +35,7 @@ import java.util.List;
 public class StartFreeTimeSheet extends BottomSheetDialogFragment {
 
     private static final int[] DURATIONS = {30, 60, 90, 120, 180};
-    private static final int[] RADII = {0, 500, 1000, 2000};
+    private static final int[] RADII = {0, 1000, 2000, 5000};
     private static final int MY_LOCATION = -1;
 
     private SheetStartFreetimeBinding b;
@@ -54,7 +54,7 @@ public class StartFreeTimeSheet extends BottomSheetDialogFragment {
         vm = new ViewModelProvider(requireActivity()).get(EventViewModel.class);
         for (int d : DURATIONS) addChip(b.durations, getString(R.string.ai_time_minutes, d), d, d == 120);
         for (int r : RADII) {
-            addChip(b.radius, r == 0 ? getString(R.string.freetime_radius_none) : Fmt.distance(requireContext(), r), r, r == 1000);
+            addChip(b.radius, r == 0 ? getString(R.string.freetime_radius_none) : Fmt.distance(requireContext(), r), r, r == 5000);
         }
 
         // kandidat meeting point: item itinerary hari ini yang punya lokasi (meeting point dulu)

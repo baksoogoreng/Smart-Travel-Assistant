@@ -21,18 +21,15 @@ import com.jejakkelana.app.data.Prefs;
 import com.jejakkelana.app.data.model.Event;
 import com.jejakkelana.app.databinding.FragmentMoreBinding;
 import com.jejakkelana.app.databinding.ItemMenuRowBinding;
-import com.jejakkelana.app.service.TrackingState;
 import com.jejakkelana.app.ui.common.Ui;
 import com.jejakkelana.app.ui.event.EventActions;
 import com.jejakkelana.app.ui.event.EventHeader;
 import com.jejakkelana.app.ui.event.EventViewModel;
-import com.jejakkelana.app.ui.event.more.activity.TrackerActivity;
-import com.jejakkelana.app.ui.event.more.album.AlbumActivity;
 import com.jejakkelana.app.ui.event.more.members.MembersActivity;
 import com.jejakkelana.app.ui.settings.SettingsActivity;
 import com.jejakkelana.app.util.Fmt;
 
-/** Tab Lainnya: Aktivitas, Album, Anggota, Info Event & undangan, Pengaturan, kelola Event (PRD §5.2). */
+/** Tab Lainnya: Anggota, Info Event & undangan, Pengaturan, kelola Event (Aktivitas ada di Home, Album di tab Foto). */
 public class MoreFragment extends Fragment {
 
     private FragmentMoreBinding b;
@@ -49,22 +46,13 @@ public class MoreFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         vm = new ViewModelProvider(requireActivity()).get(EventViewModel.class);
         EventHeader.setup(this, b.header);
-        b.activityCard.setOnClickListener(v -> startActivity(TrackerActivity.intent(requireContext(), vm.eventId())));
+        if (requireActivity() instanceof com.jejakkelana.app.ui.event.EventHubActivity) {
+            ((com.jejakkelana.app.ui.event.EventHubActivity) requireActivity())
+                    .bindWheelScroll((androidx.core.widget.NestedScrollView) b.getRoot());
+        }
         vm.event().observe(getViewLifecycleOwner(), e -> buildMenu());
         vm.me().observe(getViewLifecycleOwner(), m -> buildMenu());
         vm.members().observe(getViewLifecycleOwner(), m -> buildMenu());
-        TrackingState.live().observe(getViewLifecycleOwner(), s -> bindSteps());
-    }
-
-    private void bindSteps() {
-        if (b == null) return;
-        TrackingState s = TrackingState.current();
-        boolean mine = s.tracking && vm.eventId().equals(s.eventId);
-        long steps = mine ? s.dailySteps : 0;
-        b.steps.setText(Fmt.number(requireContext(), steps));
-        b.stepsRing.setProgressCompat((int) Math.min(10000, steps), true);
-        b.stepsSub.setText(mine ? R.string.more_steps_tracking : R.string.more_steps_idle);
-        Ui.show(b.activityCard, !vm.isArchived());
     }
 
     private void buildMenu() {
@@ -72,14 +60,8 @@ public class MoreFragment extends Fragment {
         if (b == null || e == null) return;
         b.header.title.setText(e.name);
         b.header.subtitle.setText(getString(R.string.fmt_dot_join, e.destination, Fmt.dateRange(requireContext(), e.startDate(), e.endDate())));
-        bindSteps();
-
         b.menu.removeAllViews();
         int n = vm.members().getValue() == null ? 0 : vm.members().getValue().size();
-        row(b.menu, R.drawable.ic_route, R.string.more_activity, getString(R.string.more_activity_sub), R.color.jk_primary,
-                v -> startActivity(TrackerActivity.intent(requireContext(), vm.eventId())));
-        row(b.menu, R.drawable.ic_image, R.string.more_album, getString(R.string.more_album_sub), R.color.jk_amber_text,
-                v -> startActivity(AlbumActivity.intent(requireContext(), vm.eventId())));
         row(b.menu, R.drawable.ic_users, R.string.more_members, getResources().getQuantityString(R.plurals.members_count, n, n),
                 R.color.jk_teal, v -> startActivity(MembersActivity.intent(requireContext(), vm.eventId())));
         row(b.menu, R.drawable.ic_info, R.string.more_info, e.isArchived() ? getString(R.string.status_archived)

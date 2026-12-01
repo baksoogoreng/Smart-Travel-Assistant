@@ -1,14 +1,18 @@
 package com.jejakkelana.app.ui.event.more.album;
 
 import android.content.Context;
-import android.content.Intent;
 import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
 
-import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AppCompatActivity;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.google.android.material.chip.Chip;
@@ -19,14 +23,15 @@ import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.jejakkelana.app.R;
 import com.jejakkelana.app.data.model.Event;
-import com.jejakkelana.app.data.model.Member;
 import com.jejakkelana.app.data.model.Photo;
 import com.jejakkelana.app.data.remote.ApiError;
 import com.jejakkelana.app.data.remote.CloudinaryUploader;
 import com.jejakkelana.app.data.repository.Fs;
-import com.jejakkelana.app.databinding.ActivityAlbumBinding;
-import com.jejakkelana.app.ui.common.PageHeader;
+import com.jejakkelana.app.databinding.FragmentAlbumBinding;
 import com.jejakkelana.app.ui.common.Ui;
+import com.jejakkelana.app.ui.event.EventHeader;
+import com.jejakkelana.app.ui.event.EventHubActivity;
+import com.jejakkelana.app.ui.event.EventViewModel;
 import com.jejakkelana.app.ui.event.camera.MilestoneCameraActivity;
 import com.jejakkelana.app.ui.event.recap.StoryViewerActivity;
 import com.jejakkelana.app.util.Files;
@@ -39,85 +44,77 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Album Event (F11): foto bersama & milestone. Hapus hanya pengunggah/organizer (rules). */
-public class AlbumActivity extends AppCompatActivity implements PhotoGridAdapter.Listener {
+/** Tab Foto (F10, F11): album Event + kamera ber-frame. Hapus hanya pengunggah/organizer (rules). */
+public class AlbumFragment extends Fragment implements PhotoGridAdapter.Listener {
 
-    private static final String EXTRA_EVENT = "eventId";
     private static final String F_ALL = "all", F_MILESTONE = "milestone", F_MINE = "mine";
 
-    private ActivityAlbumBinding b;
-    private String eventId;
-    private Event event;
-    private boolean organizer;
-    private final List<Photo> all = new ArrayList<>();
-    private String filter = F_ALL;
+    private FragmentAlbumBinding b;
+    private EventViewModel vm;
     private PhotoGridAdapter adapter;
     private ListenerRegistration reg;
+    private final List<Photo> all = new ArrayList<>();
+    private String filter = F_ALL;
+    private String builtFiltersFor;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pick =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri == null) return;
-                File f = Files.compressImage(this, uri, 1600);
-                if (f == null) Ui.toast(this, R.string.err_upload);
+                File f = Files.compressImage(requireContext(), uri, 1600);
+                if (f == null) Ui.toast(requireContext(), R.string.err_upload);
                 else upload(f);
             });
 
-    public static Intent intent(Context c, String eventId) {
-        return new Intent(c, AlbumActivity.class).putExtra(EXTRA_EVENT, eventId);
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
+        b = FragmentAlbumBinding.inflate(inflater, container, false);
+        return b.getRoot();
     }
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        b = ActivityAlbumBinding.inflate(getLayoutInflater());
-        setContentView(b.getRoot());
-        eventId = getIntent().getStringExtra(EXTRA_EVENT);
-        PageHeader.bind(this, b.header, getString(R.string.more_album), null);
-        Ui.padBottomForNavBar(b.grid);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        vm = new ViewModelProvider(requireActivity()).get(EventViewModel.class);
+        EventHeader.setup(this, b.header);
         adapter = new PhotoGridAdapter(this);
-        b.grid.setLayoutManager(new GridLayoutManager(this, 2));
+        b.grid.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         b.grid.setAdapter(adapter);
-        b.add.setOnClickListener(v -> addMenu());
+        if (requireActivity() instanceof EventHubActivity) ((EventHubActivity) requireActivity()).bindWheelScroll(b.grid);
+        b.camera.setOnClickListener(v -> startActivity(MilestoneCameraActivity.intent(requireContext(), vm.eventId(), 0)));
+        b.gallery.setOnClickListener(v -> pick.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()));
 
-        Fs.members(eventId).document(Fs.uid()).get().addOnSuccessListener(s -> {
-            Member m = s.toObject(Member.class);
-            organizer = m != null && m.isOrganizer();
-        });
-        Fs.event(eventId).get().addOnSuccessListener(s -> {
-            event = s.toObject(Event.class);
-            if (event == null) return;
-            PageHeader.setSubtitle(b.header, event.name);
-            Ui.show(b.add, !event.isArchived());
-            buildFilters();
+        vm.event().observe(getViewLifecycleOwner(), e -> {
+            if (e == null) return;
+            b.header.title.setText(getString(R.string.tab_photo_title));
+            Ui.show(b.actions, !e.isArchived());
+            if (!e.id.equals(builtFiltersFor)) buildFilters(e);
             render();
         });
-        reg = Fs.photos(eventId).orderBy("createdAt", Query.Direction.DESCENDING).addSnapshotListener((q, e) -> {
-            if (q == null) return;
+        reg = Fs.photos(vm.eventId()).orderBy("createdAt", Query.Direction.DESCENDING).addSnapshotListener((q, e) -> {
+            if (q == null || b == null) return;
             all.clear();
             for (DocumentSnapshot d : q.getDocuments()) {
                 Photo p = d.toObject(Photo.class);
                 if (p != null && p.imageUrl != null) all.add(p);
             }
-            int n = all.size();
-            if (event != null) PageHeader.setSubtitle(b.header, getString(R.string.fmt_dot_join, event.name,
-                    getResources().getQuantityString(R.plurals.photos_count, n, n)));
             render();
         });
     }
 
-    private void buildFilters() {
+    private void buildFilters(Event e) {
+        builtFiltersFor = e.id;
         b.filters.removeAllViews();
         chip(F_ALL, getString(R.string.cat_all));
         chip(F_MILESTONE, getString(R.string.album_filter_milestone));
         chip(F_MINE, getString(R.string.album_filter_mine));
-        for (LocalDate d = event.startDate(); !d.isAfter(event.endDate()); d = d.plusDays(1)) {
-            chip(d.toString(), getString(R.string.schedule_day, event.dayIndex(d)));
+        for (LocalDate d = e.startDate(); !d.isAfter(e.endDate()); d = d.plusDays(1)) {
+            chip(d.toString(), getString(R.string.schedule_day, e.dayIndex(d)));
         }
     }
 
     private void chip(String key, String label) {
-        Chip c = new Chip(this);
+        Chip c = new Chip(requireContext());
         c.setText(label);
         c.setCheckable(true);
         c.setChecked(key.equals(filter));
@@ -129,33 +126,28 @@ public class AlbumActivity extends AppCompatActivity implements PhotoGridAdapter
     }
 
     private void render() {
-        if (event == null) return;
+        Event e = vm.currentEvent();
+        if (b == null || e == null) return;
+        int n = all.size();
+        b.header.subtitle.setText(getString(R.string.fmt_dot_join, e.name, getResources().getQuantityString(R.plurals.photos_count, n, n)));
         List<Photo> out = new ArrayList<>();
         for (Photo p : all) {
             if (F_MILESTONE.equals(filter) && !p.hasMilestone()) continue;
             if (F_MINE.equals(filter) && !Fs.uid().equals(p.uploaderId)) continue;
             if (filter.length() == 10 && p.createdAt != null) {
-                LocalDate d = p.createdAt.toDate().toInstant().atZone(event.zone()).toLocalDate();
+                LocalDate d = p.createdAt.toDate().toInstant().atZone(e.zone()).toLocalDate();
                 if (!d.toString().equals(filter)) continue;
             }
             out.add(p);
         }
-        adapter.submit(out, event.zone(), event.startDate());
+        adapter.submit(out, e.zone(), e.startDate());
         Ui.show(b.empty, out.isEmpty());
     }
 
-    private void addMenu() {
-        String[] items = {getString(R.string.album_add_camera), getString(R.string.album_add_gallery)};
-        new MaterialAlertDialogBuilder(this).setItems(items, (d, i) -> {
-            if (i == 0) startActivity(MilestoneCameraActivity.intent(this, eventId, 0));
-            else pick.launch(new PickVisualMediaRequest.Builder()
-                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
-        }).show();
-    }
-
     private void upload(File f) {
-        Ui.toast(this, R.string.chat_uploading);
-        Context app = getApplicationContext();
+        Ui.toast(requireContext(), R.string.chat_uploading);
+        Context app = requireContext().getApplicationContext();
+        String eventId = vm.eventId();
         CloudinaryUploader.upload(CloudinaryUploader.KIND_PHOTO, eventId, f, "image/jpeg", new CloudinaryUploader.Listener() {
             @Override
             public void onUploaded(String url, double d) {
@@ -186,24 +178,24 @@ public class AlbumActivity extends AppCompatActivity implements PhotoGridAdapter
     public void onPhoto(Photo p, int position) {
         ArrayList<String> ids = new ArrayList<>();
         for (Photo x : adapter.items()) ids.add(x.id);
-        startActivity(StoryViewerActivity.intentForPhotos(this, eventId, ids, position));
+        startActivity(StoryViewerActivity.intentForPhotos(requireContext(), vm.eventId(), ids, position));
     }
 
     @Override
     public void onLongPress(Photo p) {
-        boolean canDelete = Fs.uid().equals(p.uploaderId) || organizer;
-        if (!canDelete) return;
-        new MaterialAlertDialogBuilder(this)
+        if (!(Fs.uid().equals(p.uploaderId) || vm.isOrganizer())) return;
+        new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.album_delete_title)
                 .setMessage(R.string.album_delete_message)
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.delete, (d, w) -> Fs.photos(eventId).document(p.id).delete())
+                .setPositiveButton(R.string.delete, (d, w) -> Fs.photos(vm.eventId()).document(p.id).delete())
                 .show();
     }
 
     @Override
-    protected void onDestroy() {
+    public void onDestroyView() {
         if (reg != null) reg.remove();
-        super.onDestroy();
+        b = null;
+        super.onDestroyView();
     }
 }

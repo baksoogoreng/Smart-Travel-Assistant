@@ -26,6 +26,12 @@
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!-- Semua type scale Material 3 memakai Inter (Figma). Aksen (logo, italic) diatur per view. -->
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.Jk.Display</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.Jk.Display</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.Jk.Display</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Jk.Headline</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Jk.Headline</item>
         <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Jk.Headline</item>
         <item name="textAppearanceTitleLarge">@style/TextAppearance.Jk.TitleLarge</item>
         <item name="textAppearanceTitleMedium">@style/TextAppearance.Jk.Title</item>
@@ -36,6 +42,22 @@
         <item name="textAppearanceLabelLarge">@style/TextAppearance.Jk.Button</item>
         <item name="textAppearanceLabelMedium">@style/TextAppearance.Jk.Label</item>
         <item name="textAppearanceLabelSmall">@style/TextAppearance.Jk.Micro</item>
+        <item name="textAppearanceHeadline6">@style/TextAppearance.Jk.TitleLarge</item>
+        <item name="textAppearanceSubtitle1">@style/TextAppearance.Jk.BodyLarge</item>
+        <item name="textAppearanceSubtitle2">@style/TextAppearance.Jk.Label</item>
+        <item name="textAppearanceBody1">@style/TextAppearance.Jk.BodyLarge</item>
+        <item name="textAppearanceBody2">@style/TextAppearance.Jk.Body</item>
+        <item name="textAppearanceButton">@style/TextAppearance.Jk.Button</item>
+        <item name="textAppearanceCaption">@style/TextAppearance.Jk.Caption</item>
+        <item name="android:textAppearance">@style/TextAppearance.Jk.Body</item>
+        <item name="android:textAppearanceSmall">@style/TextAppearance.Jk.Caption</item>
+        <item name="android:textAppearanceMedium">@style/TextAppearance.Jk.BodyLarge</item>
+        <item name="android:textAppearanceLarge">@style/TextAppearance.Jk.TitleLarge</item>
+        <item name="android:textAppearanceListItem">@style/TextAppearance.Jk.BodyLarge</item>
+        <item name="android:textViewStyle">@style/Widget.Jk.TextView</item>
+        <item name="editTextStyle">@style/Widget.Jk.EditText</item>
+        <item name="android:editTextStyle">@style/Widget.Jk.EditText</item>
+        <item name="radioButtonStyle">@style/Widget.Jk.RadioButton</item>
         <item name="materialButtonStyle">@style/Widget.Jk.Button</item>
         <item name="materialCardViewStyle">@style/Widget.Jk.Card</item>
         <item name="chipStyle">@style/Widget.Jk.Chip</item>

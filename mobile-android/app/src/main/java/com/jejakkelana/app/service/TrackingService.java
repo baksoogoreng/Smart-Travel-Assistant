@@ -153,7 +153,7 @@ public class TrackingService extends Service implements SensorEventListener {
 
     private void startInForeground() {
         Context c = LocaleUtil.wrap(this);
-        Intent open = EventHubActivity.intent(c, state.eventId, EventHubActivity.TAB_MORE)
+        Intent open = EventHubActivity.intent(c, state.eventId, EventHubActivity.TAB_HOME)
                 .putExtra(EventHubActivity.EXTRA_OPEN_ACTIVITY, true);
         NotificationCompat.Builder b = Notifier.builder(c, Notifier.CH_SERVICE)
                 .setContentTitle(c.getString(R.string.service_tracking_title))

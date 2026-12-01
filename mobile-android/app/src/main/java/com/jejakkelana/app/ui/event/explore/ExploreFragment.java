@@ -100,6 +100,10 @@ public class ExploreFragment extends Fragment {
             return false;
         });
         b.locateMe.setOnClickListener(v -> locate(true));
+        b.stepsCard.setOnClickListener(v -> openTracker());
+        b.openTracker.setOnClickListener(v -> openTracker());
+        ((EventHubActivity) requireActivity()).bindWheelScroll(b.scroll);
+        com.jejakkelana.app.service.TrackingState.live().observe(getViewLifecycleOwner(), st -> bindSteps());
 
         MapLifecycle.attach(getViewLifecycleOwner(), b.map, state);
         MapKit.load(b.map, true, (m, s) -> {
@@ -118,6 +122,7 @@ public class ExploreFragment extends Fragment {
         UserDirectory.version().observe(getViewLifecycleOwner(), v -> bindGreeting());
         vm.event().observe(getViewLifecycleOwner(), e -> {
             bindGreeting();
+            bindSteps();
             if (origin == null) locate(false);
         });
         vm.itinerary().observe(getViewLifecycleOwner(), l -> bindAgenda());
@@ -307,6 +312,25 @@ public class ExploreFragment extends Fragment {
         if (next != null) {
             b.agendaNext.setText(getString(R.string.agenda_next_line, Fmt.time(requireContext(), next.start(), e.zone()), next.title));
         }
+    }
+
+    private void openTracker() {
+        startActivity(com.jejakkelana.app.ui.event.more.activity.TrackerActivity.intent(requireContext(), vm.eventId()));
+    }
+
+    /** Kartu langkah hari ini (dulu di tab Lainnya). */
+    private void bindSteps() {
+        if (b == null) return;
+        com.jejakkelana.app.service.TrackingState st = com.jejakkelana.app.service.TrackingState.current();
+        boolean mine = st.tracking && vm.eventId().equals(st.eventId);
+        long steps = mine ? st.dailySteps : 0;
+        b.stepsRing.setProgressCompat((int) Math.min(10_000, steps), true);
+        b.steps.setText(mine ? getString(R.string.home_steps_value, Fmt.number(requireContext(), steps))
+                : getString(R.string.home_steps_title));
+        b.stepsSub.setText(mine ? R.string.more_steps_tracking : R.string.more_steps_idle);
+        b.openTracker.setText(mine ? R.string.home_steps_open : R.string.tracker_start);
+        Event e = vm.currentEvent();
+        Ui.show(b.stepsCard, e == null || !e.isArchived());
     }
 
     private void askAi() {

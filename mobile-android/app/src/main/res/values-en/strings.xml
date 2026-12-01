@@ -641,4 +641,13 @@
     <string name="camera_auto_album">✓ Goes straight to the Event Album &amp; Recap</string>
     <string name="camera_error">Couldn\'t open the camera.</string>
     <string name="camera_saved_uploading">Saved to gallery · uploading to the album…</string>
+    <string name="tab_photo">Photos</string>
+    <string name="tab_photo_title">Photos &amp; Album</string>
+    <string name="chat_open">Open Event chat</string>
+    <string name="wheel_show">Show menu</string>
+    <string name="home_steps_title">Today\'s steps</string>
+    <string name="home_steps_value">%1$s steps</string>
+    <string name="home_steps_open">View activity</string>
+    <string name="album_add_camera_short">Take photo</string>
+    <string name="album_add_gallery_short">From gallery</string>
 </resources>

@@ -38,6 +38,7 @@
 - **Kamera**: mode Foto/Milestone/Bersama, pilihan frame (milestone & kota), caption otomatis.
 - **Rekap**: stories per hari & milestone (tap kiri/kanan, tahan untuk jeda), **balas** (pesan chat dengan `replyTo`) dan **like** story, simpan ke galeri, album polaroid dengan filter.
 - **Geofence** check-in & keluar area dihitung di foreground service share lokasi (tanpa izin lokasi background).
+- **Review tim (1 Des):** urutan wheel **Jadwal · Foto · Home · Peta · Lainnya** (Home di tengah; Rekap saat arsip). Chat keluar dari wheel menjadi **tombol chat melayang** (bulat, badge belum dibaca) di semua tab dan dibuka layar penuh. Slot Chat diganti **Foto** (album + kamera). Wheel bisa diusap ke bawah / turun otomatis saat scroll, muncul lagi lewat pegangan. Kartu **langkah hari ini** pindah ke Home. Radius area eksplorasi default **5 km** (pilihan: tanpa batas, 1, 2, 5 km). Semua teks memakai **Inter** (kecuali aksen).
 
 ---
 

@@ -36,9 +36,11 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:padding="32dp"
+            android:drawablePadding="8dp"
             android:text="@string/chat_empty"
             android:textAppearance="@style/TextAppearance.Jk.BodySecondary"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:drawableTopCompat="@drawable/empty_chat" />
 
         <TextView
             android:id="@+id/holdHint"

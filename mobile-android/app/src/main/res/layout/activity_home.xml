@@ -162,9 +162,9 @@
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="160dp"
-                android:layout_height="110dp"
-                android:src="@drawable/illus_bush_round"
+                android:layout_width="240dp"
+                android:layout_height="160dp"
+                android:src="@drawable/empty_home"
                 android:contentDescription="@null" />
 
             <TextView

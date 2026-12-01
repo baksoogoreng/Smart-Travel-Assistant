@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Event Hub: 5 tab (Home/Rekap, Chat, Jadwal, Peta, Lainnya) + bottom nav Wheel (Figma) -->
+<!-- Event Hub: tab Jadwal · Foto · Home/Rekap · Peta · Lainnya + bottom nav Wheel (bisa disembunyikan)
+     + tombol chat melayang di semua tab -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/jk_bg"
@@ -17,6 +20,83 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom" />
+
+    <!-- Pegangan untuk memunculkan wheel lagi -->
+    <LinearLayout
+        android:id="@+id/wheelHandle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_pill"
+        android:contentDescription="@string/wheel_show"
+        android:elevation="6dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:rotation="-90"
+            android:src="@drawable/ic_chevron"
+            app:tint="@color/jk_primary"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/wheelHandleLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:textColor="@color/jk_primary"
+            android:textSize="12sp"
+            android:fontFamily="@font/inter_bold"
+            tools:text="Home" />
+    </LinearLayout>
+
+    <!-- Tombol chat melayang (ala call center) -->
+    <FrameLayout
+        android:id="@+id/chatFab"
+        android:layout_width="58dp"
+        android:layout_height="58dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:contentDescription="@string/chat_open"
+        android:elevation="8dp">
+
+        <ImageView
+            android:layout_width="54dp"
+            android:layout_height="54dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_circle"
+            android:backgroundTint="@color/jk_primary"
+            android:padding="14dp"
+            android:src="@drawable/ic_chat"
+            app:tint="@color/white"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/chatBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="20dp"
+            android:layout_gravity="top|end"
+            android:background="@drawable/bg_pill"
+            android:backgroundTint="@color/jk_red"
+            android:gravity="center"
+            android:minWidth="20dp"
+            android:paddingStart="5dp"
+            android:paddingEnd="5dp"
+            android:textColor="@color/white"
+            android:textSize="10sp"
+            android:fontFamily="@font/inter_bold"
+            android:visibility="gone"
+            tools:text="3"
+            tools:visibility="visible" />
+    </FrameLayout>
 
     <com.google.android.material.progressindicator.CircularProgressIndicator
         android:id="@+id/progress"

@@ -211,6 +211,22 @@
         <item name="iconStartPadding">6dp</item>
     </style>
 
+    <!-- Gaya default TextView / EditText / RadioButton: Inter -->
+    <style name="Widget.Jk.TextView" parent="Widget.AppCompat.TextView">
+        <item name="android:fontFamily">@font/inter_regular</item>
+    </style>
+
+    <style name="Widget.Jk.EditText" parent="Widget.AppCompat.EditText">
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:textColor">@color/jk_text</item>
+    </style>
+
+    <style name="Widget.Jk.RadioButton" parent="Widget.Material3.CompoundButton.RadioButton">
+        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:textColor">@color/jk_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
     <!-- Chip filter peta: gelap saat terpilih -->
     <style name="Widget.Jk.Chip.Dark">
         <item name="chipBackgroundColor">@color/selector_chip_dark_bg</item>

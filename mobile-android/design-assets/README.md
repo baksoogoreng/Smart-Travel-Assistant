@@ -17,7 +17,19 @@ Folder ini menampung hasil ekspor Figma sebelum dipindah ke `app/src/main/res/`.
 
 Ikon tambahan yang **tidak ada** di Figma (mail, at, person, close, send, share, download, heart, settings, logout, globe, copy, trash, info, battery, sun/cloud/rain, volume, compass, pause/stop/play, arrow, more) dibuat dengan gaya garis 2 dp yang sama. Kalau temanmu membuatkan versi Figma-nya, cukup timpa file `res/drawable/ic_<nama>.xml`.
 
-## Perlu diekspor temanmu
+## Sudah dipasang dari `incoming/` (1 Des 2026)
+
+| File ekspor | Dipasang sebagai |
+|---|---|
+| `launcher_foreground.svg` (berisi PNG) | `mipmap-*/ic_launcher*.webp` (adaptive: latar gradasi langit `drawable/ic_launcher_background.xml`) |
+| `logo_jejakkelana_{blue,yellow,green}.svg` (berisi PNG) | `drawable-nodpi/logo_jejakkelana_*.webp` |
+| `ic_notification.svg` | `drawable/ic_notification.xml` (putih) |
+| `empty_home/album/chat.svg` | `drawable/empty_*.xml` (Home, tab Foto, Chat) |
+| `illus_grass_sharp.svg` | belum dipakai |
+
+> SVG yang di dalamnya berisi gambar PNG (logo, launcher) tidak bisa diimpor sebagai Vector Asset; dirender ke WebP. Kalau ada versi vektor murni, timpa saja.
+
+## Daftar awal yang diminta
 
 | Prioritas | Aset | Nama file (taruh di `incoming/`) | Format & ukuran | Dipakai di |
 |---|---|---|---|---|

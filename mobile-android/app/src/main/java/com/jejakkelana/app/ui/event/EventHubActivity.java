@@ -26,7 +26,6 @@ import com.jejakkelana.app.service.LocationShareService;
 import com.jejakkelana.app.service.TrackingService;
 import com.jejakkelana.app.ui.common.Ui;
 import com.jejakkelana.app.ui.common.WheelNavView;
-import com.jejakkelana.app.ui.event.chat.ChatFragment;
 import com.jejakkelana.app.ui.event.explore.ExploreFragment;
 import com.jejakkelana.app.ui.event.map.MapFragment;
 import com.jejakkelana.app.ui.event.more.MoreFragment;
@@ -41,8 +40,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Event Hub (PRD §5.2). Tab: Home (Explore) / Rekap saat arsip, Chat, Jadwal, Peta, Lainnya.
- * Semua tab memakai EventViewModel yang sama.
+ * Event Hub (PRD §5.2, v0.9). Wheel: Jadwal · Foto · Home (tengah; Rekap saat arsip) · Peta · Lainnya.
+ * Chat dibuka dari tombol melayang di semua tab (ChatActivity, layar penuh tanpa wheel).
+ * Wheel bisa diusap ke bawah / otomatis turun saat konten di-scroll, dan muncul lagi lewat pegangan.
  */
 public class EventHubActivity extends AppCompatActivity {
 
@@ -51,13 +51,16 @@ public class EventHubActivity extends AppCompatActivity {
     public static final String EXTRA_NAVIGATE_MEETING = "navigateMeeting";
     public static final String EXTRA_OPEN_EXTEND = "openExtend";
     public static final String EXTRA_OPEN_ACTIVITY = "openActivity";
+    public static final String EXTRA_OPEN_CHAT = "openChat";
 
-    public static final int TAB_HOME = 0;
-    public static final int TAB_CHAT = 1;
-    public static final int TAB_SCHEDULE = 2;
+    public static final int TAB_SCHEDULE = 0;
+    public static final int TAB_PHOTO = 1;
+    public static final int TAB_HOME = 2;
     public static final int TAB_MAP = 3;
     public static final int TAB_MORE = 4;
-    private static final String[] TAGS = {"home", "chat", "schedule", "map", "more"};
+    /** Bukan tab wheel: membuka layar chat di atas tab Home. */
+    public static final int TAB_CHAT = 100;
+    private static final String[] TAGS = {"schedule", "photo", "home", "map", "more"};
 
     private ActivityEventHubBinding b;
     private EventViewModel vm;
@@ -66,6 +69,8 @@ public class EventHubActivity extends AppCompatActivity {
     private Boolean archivedMode;
     private ShakeDetector shake;
     private Runnable afterLocationGranted;
+    private boolean wheelShown = true;
+    private boolean keyboardShown;
 
     private final ActivityResultLauncher<String[]> locationPermission =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), this::onLocationResult);
@@ -90,11 +95,21 @@ public class EventHubActivity extends AppCompatActivity {
         Topics.subscribe(eventId);
 
         b.wheel.setOnItemSelected(this::showTab);
-        // keyboard muncul → wheel disembunyikan supaya kolom chat tidak tertutup
+        b.wheel.setOnSwipeDown(() -> setWheelShown(false));
+        b.wheelHandle.setOnClickListener(v -> setWheelShown(true));
+        b.chatFab.setOnClickListener(v -> openChat());
+        // keyboard muncul → wheel & tombol chat disembunyikan supaya input tidak tertutup
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(b.container, (v, insets) -> {
-            boolean ime = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
-            b.wheel.setVisibility(ime ? android.view.View.GONE : android.view.View.VISIBLE);
+            keyboardShown = insets.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+            int nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
+            ((android.widget.FrameLayout.LayoutParams) b.wheelHandle.getLayoutParams()).bottomMargin = nav + Ui.dp(this, 10);
+            applyWheelState(false);
             return insets;
+        });
+        vm.unread().observe(this, n -> {
+            boolean show = n != null && n > 0;
+            b.chatBadge.setVisibility(show ? android.view.View.VISIBLE : android.view.View.GONE);
+            if (show) b.chatBadge.setText(n > 98 ? "99+" : String.valueOf(n));
         });
         vm.event().observe(this, this::onEvent);
         vm.removed().observe(this, gone -> {
@@ -114,7 +129,8 @@ public class EventHubActivity extends AppCompatActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         int tab = intent.getIntExtra(EXTRA_TAB, -1);
-        if (tab >= 0) b.wheel.setSelected(tab, true);
+        if (tab == TAB_CHAT) openChat();
+        else if (tab >= 0) b.wheel.setSelected(tab, true);
         dispatchExtras();
     }
 
@@ -135,7 +151,11 @@ public class EventHubActivity extends AppCompatActivity {
         }
         if (currentTab < 0) {
             int requested = getIntent().getIntExtra(EXTRA_TAB, -1);
-            b.wheel.setSelected(requested >= 0 ? requested : TAB_HOME, true);
+            b.wheel.setSelected(requested >= 0 && requested < TAGS.length ? requested : TAB_HOME, true);
+            if (requested == TAB_CHAT) {
+                getIntent().removeExtra(EXTRA_TAB);
+                openChat();
+            }
             dispatchExtras();
         }
         scheduleLastDayReminders(e);
@@ -143,10 +163,10 @@ public class EventHubActivity extends AppCompatActivity {
 
     private void setupWheel(boolean archived) {
         List<WheelNavView.Item> items = Arrays.asList(
+                WheelNavView.item(this, R.drawable.ic_calendar, getString(R.string.tab_schedule)),
+                WheelNavView.item(this, R.drawable.ic_image, getString(R.string.tab_photo)),
                 archived ? WheelNavView.item(this, R.drawable.ic_sparkle, getString(R.string.tab_recap))
                         : WheelNavView.item(this, R.drawable.ic_home, getString(R.string.tab_home)),
-                WheelNavView.item(this, R.drawable.ic_chat, getString(R.string.tab_chat)),
-                WheelNavView.item(this, R.drawable.ic_calendar, getString(R.string.tab_schedule)),
                 WheelNavView.item(this, R.drawable.ic_map, getString(R.string.tab_map)),
                 WheelNavView.item(this, R.drawable.ic_menu, getString(R.string.tab_more)));
         b.wheel.setItems(items);
@@ -175,12 +195,15 @@ public class EventHubActivity extends AppCompatActivity {
         tx.commitAllowingStateLoss();
         currentTab = index;
         b.wheel.setSelected(index, false);
+        String label = b.wheel.labelAt(index);
+        b.wheelHandleLabel.setText(label == null ? "" : label);
+        setWheelShown(true);
     }
 
     private Fragment create(int tab) {
         switch (tab) {
-            case TAB_CHAT:
-                return new ChatFragment();
+            case TAB_PHOTO:
+                return new com.jejakkelana.app.ui.event.more.album.AlbumFragment();
             case TAB_SCHEDULE:
                 return new ScheduleFragment();
             case TAB_MAP:
@@ -193,7 +216,61 @@ public class EventHubActivity extends AppCompatActivity {
     }
 
     public void selectTab(int tab) {
-        b.wheel.setSelected(tab, true);
+        if (tab == TAB_CHAT) openChat();
+        else b.wheel.setSelected(tab, true);
+    }
+
+    public void openChat() {
+        startActivity(com.jejakkelana.app.ui.event.chat.ChatActivity.intent(this, eventId));
+    }
+
+    // ---------- wheel hilang-timbul ----------
+
+    /** Dipanggil tab saat konten di-scroll: turun → sembunyikan wheel, naik → tampilkan. */
+    public void onContentScrolled(int dy) {
+        if (dy > Ui.dp(this, 6)) setWheelShown(false);
+        else if (dy < -Ui.dp(this, 6)) setWheelShown(true);
+    }
+
+    /** Pasang auto-hide wheel ke NestedScrollView sebuah tab. */
+    public void bindWheelScroll(androidx.core.widget.NestedScrollView scroll) {
+        scroll.setOnScrollChangeListener((androidx.core.widget.NestedScrollView.OnScrollChangeListener)
+                (v, x, y, ox, oy) -> onContentScrolled(y - oy));
+    }
+
+    public void bindWheelScroll(androidx.recyclerview.widget.RecyclerView list) {
+        list.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView rv, int dx, int dy) {
+                onContentScrolled(dy);
+            }
+        });
+    }
+
+    public void setWheelShown(boolean shown) {
+        if (shown == wheelShown) return;
+        wheelShown = shown;
+        applyWheelState(true);
+    }
+
+    private void applyWheelState(boolean animate) {
+        boolean visible = wheelShown && !keyboardShown;
+        float wheelY = visible ? 0 : b.wheel.getHeight() + Ui.dp(this, 8);
+        // tombol chat di atas wheel saat tampil, turun ke pojok saat wheel tersembunyi
+        int nav = androidx.core.view.ViewCompat.getRootWindowInsets(b.root) == null ? 0
+                : androidx.core.view.ViewCompat.getRootWindowInsets(b.root)
+                .getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom;
+        float fabBase = nav + Ui.dp(this, 18);
+        float fabLift = visible ? WheelNavView.coverHeight(b.root) - Ui.dp(this, 46) : 0;
+        if (animate) {
+            b.wheel.animate().translationY(wheelY).setDuration(220).start();
+            b.chatFab.animate().translationY(-(fabBase + fabLift)).setDuration(220).start();
+        } else {
+            b.wheel.setTranslationY(wheelY);
+            b.chatFab.setTranslationY(-(fabBase + fabLift));
+        }
+        b.wheelHandle.setVisibility(!wheelShown && !keyboardShown ? android.view.View.VISIBLE : android.view.View.GONE);
+        b.chatFab.setVisibility(keyboardShown ? android.view.View.GONE : android.view.View.VISIBLE);
     }
 
     /** Aksi dari notifikasi: navigasi ke meeting point, perpanjang Event, buka Aktivitas. */
@@ -222,6 +299,10 @@ public class EventHubActivity extends AppCompatActivity {
         if (i.getBooleanExtra(EXTRA_OPEN_ACTIVITY, false)) {
             i.removeExtra(EXTRA_OPEN_ACTIVITY);
             startActivity(com.jejakkelana.app.ui.event.more.activity.TrackerActivity.intent(this, eventId));
+        }
+        if (i.getBooleanExtra(EXTRA_OPEN_CHAT, false)) {
+            i.removeExtra(EXTRA_OPEN_CHAT);
+            openChat();
         }
     }
 

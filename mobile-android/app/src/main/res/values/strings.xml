@@ -642,4 +642,13 @@
     <string name="camera_auto_album">✓ Otomatis masuk Album Event &amp; Rekap</string>
     <string name="camera_error">Kamera tidak bisa dibuka.</string>
     <string name="camera_saved_uploading">Tersimpan di galeri · mengunggah ke album…</string>
+    <string name="tab_photo">Foto</string>
+    <string name="tab_photo_title">Foto &amp; Album</string>
+    <string name="chat_open">Buka chat Event</string>
+    <string name="wheel_show">Tampilkan menu</string>
+    <string name="home_steps_title">Langkah hari ini</string>
+    <string name="home_steps_value">%1$s langkah</string>
+    <string name="home_steps_open">Lihat aktivitas</string>
+    <string name="album_add_camera_short">Ambil foto</string>
+    <string name="album_add_gallery_short">Dari galeri</string>
 </resources>

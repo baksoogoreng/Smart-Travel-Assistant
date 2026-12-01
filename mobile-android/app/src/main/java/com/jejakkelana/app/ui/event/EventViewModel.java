@@ -38,6 +38,9 @@ public class EventViewModel extends ViewModel {
     private final List<ListenerRegistration> regs = new ArrayList<>();
     private ListenerRegistration checkinReg;
     private ListenerRegistration pinnedReg;
+    private ListenerRegistration unreadReg;
+    private com.google.firebase.Timestamp unreadSince;
+    private final MutableLiveData<Integer> unread = new MutableLiveData<>(0);
     private String pinnedId;
     private String checkinSessionId;
 
@@ -84,7 +87,9 @@ public class EventViewModel extends ViewModel {
                 removed.setValue(true);
                 return;
             }
-            me.setValue(s.toObject(Member.class));
+            Member m = s.toObject(Member.class);
+            me.setValue(m);
+            listenUnread(m == null ? null : m.lastReadAt);
         }));
         regs.add(Fs.members(eventId).addSnapshotListener((q, e) -> {
             List<Member> list = toList(q, Member.class);
@@ -105,6 +110,27 @@ public class EventViewModel extends ViewModel {
         regs.add(Fs.sosAlerts(eventId).whereEqualTo("status", "active").addSnapshotListener((q, e) ->
                 activeSos.setValue(toList(q, SosAlert.class))));
         handler.post(tick);
+    }
+
+    /** Pesan dari orang lain setelah lastReadAt saya (maks 99) → badge tombol chat. */
+    private void listenUnread(@Nullable com.google.firebase.Timestamp since) {
+        if (since == null || since.equals(unreadSince)) return;
+        unreadSince = since;
+        if (unreadReg != null) unreadReg.remove();
+        String uid = Fs.uid();
+        unreadReg = Fs.messages(eventId).whereGreaterThan("createdAt", since).limit(99).addSnapshotListener((q, e) -> {
+            int n = 0;
+            if (q != null) {
+                for (DocumentSnapshot d : q.getDocuments()) {
+                    if (!uid.equals(d.getString("senderId")) && !Boolean.TRUE.equals(d.getBoolean("deleted"))) n++;
+                }
+            }
+            unread.setValue(n);
+        });
+    }
+
+    public LiveData<Integer> unread() {
+        return unread;
     }
 
     private void listenCheckins(@Nullable String sessionId) {
@@ -257,6 +283,9 @@ public class EventViewModel extends ViewModel {
         regs.clear();
         if (checkinReg != null) checkinReg.remove();
         if (pinnedReg != null) pinnedReg.remove();
+        if (unreadReg != null) unreadReg.remove();
+        unreadReg = null;
+        unreadSince = null;
         checkinReg = null;
         pinnedReg = null;
         pinnedId = null;

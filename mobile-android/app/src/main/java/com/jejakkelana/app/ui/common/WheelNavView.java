@@ -34,6 +34,11 @@ public class WheelNavView extends View {
         void onSelected(int index);
     }
 
+    /** Wheel diusap ke bawah → minta disembunyikan. */
+    public interface OnSwipeDown {
+        void onSwipeDown();
+    }
+
     public static class Item {
         final Drawable icon;
         final String label;
@@ -58,6 +63,9 @@ public class WheelNavView extends View {
     private int selected = 2;
     private int bottomInset;
     private OnItemSelected listener;
+    private OnSwipeDown swipeListener;
+    private float downX, downY;
+    private boolean swiped;
 
     public WheelNavView(Context context) {
         this(context, null);
@@ -109,6 +117,15 @@ public class WheelNavView extends View {
 
     public void setOnItemSelected(OnItemSelected l) {
         listener = l;
+    }
+
+    public void setOnSwipeDown(OnSwipeDown l) {
+        swipeListener = l;
+    }
+
+    @Nullable
+    public String labelAt(int index) {
+        return index >= 0 && index < items.size() ? items.get(index).label : null;
     }
 
     public void setSelected(int index, boolean notify) {
@@ -195,9 +212,21 @@ public class WheelNavView extends View {
         if (e.getAction() == MotionEvent.ACTION_DOWN) {
             // hanya tangkap sentuhan di dalam lingkaran (area di luar tetap tembus ke konten)
             float dx = e.getX() - centerX(), dy = e.getY() - centerY();
+            downX = e.getX();
+            downY = e.getY();
+            swiped = false;
             return Math.sqrt(dx * dx + dy * dy) <= dp(205) * scale();
         }
+        if (e.getAction() == MotionEvent.ACTION_MOVE) {
+            float mx = e.getX() - downX, my = e.getY() - downY;
+            if (!swiped && my > dp(28) && my > Math.abs(mx)) {
+                swiped = true;
+                if (swipeListener != null) swipeListener.onSwipeDown();
+            }
+            return true;
+        }
         if (e.getAction() == MotionEvent.ACTION_UP) {
+            if (swiped) return true;
             int best = -1;
             double bestD = Double.MAX_VALUE;
             for (int i = 0; i < items.size() && i < ANGLES.length; i++) {

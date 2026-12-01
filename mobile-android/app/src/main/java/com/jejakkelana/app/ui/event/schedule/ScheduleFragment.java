@@ -78,6 +78,9 @@ public class ScheduleFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         vm = new ViewModelProvider(requireActivity()).get(EventViewModel.class);
+        if (requireActivity() instanceof com.jejakkelana.app.ui.event.EventHubActivity) {
+            ((com.jejakkelana.app.ui.event.EventHubActivity) requireActivity()).bindWheelScroll(b.scroll);
+        }
         EventHeader.setup(this, b.header);
         EventHeader.addSos(this, b.header, vm);
         b.header.headerBush.setVisibility(View.VISIBLE);

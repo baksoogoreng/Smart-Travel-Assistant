@@ -73,11 +73,13 @@
         <activity android:name=".ui.event.explore.PlaceDetailActivity" />
         <activity android:name=".ui.event.chat.PushToTalkActivity" />
         <activity
+            android:name=".ui.event.chat.ChatActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.event.schedule.ItineraryEditActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.event.more.EventInfoActivity" />
         <activity android:name=".ui.event.more.activity.TrackerActivity" />
-        <activity android:name=".ui.event.more.album.AlbumActivity" />
         <activity android:name=".ui.event.more.members.MembersActivity" />
         <activity
             android:name=".ui.event.camera.MilestoneCameraActivity"

@@ -23,69 +23,10 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Ringkasan langkah hari ini -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/activityCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <com.google.android.material.progressindicator.CircularProgressIndicator
-                        android:id="@+id/stepsRing"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:max="10000"
-                        app:indicatorColor="@color/jk_primary"
-                        app:indicatorSize="64dp"
-                        app:trackColor="@color/jk_chip"
-                        app:trackThickness="7dp" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="14dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/steps"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="@style/TextAppearance.Jk.Headline"
-                            tools:text="10.248" />
-
-                        <TextView
-                            android:id="@+id/stepsSub"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="@style/TextAppearance.Jk.Caption"
-                            tools:text="langkah hari ini · tracking aktif" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_circle"
-                        android:backgroundTint="@color/jk_lime"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_chevron"
-                        app:tint="@color/jk_dark"
-                        android:contentDescription="@null" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp">
+                android:layout_marginTop="0dp">
 
                 <LinearLayout
                     android:id="@+id/menu"
