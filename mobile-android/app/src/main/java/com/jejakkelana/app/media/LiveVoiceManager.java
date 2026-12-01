@@ -18,7 +18,7 @@ import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
 
-import io.agora.rtc2.AudioRecordingConfiguration;
+import io.agora.rtc2.internal.AudioRecordingConfiguration;
 import io.agora.rtc2.ChannelMediaOptions;
 import io.agora.rtc2.Constants;
 import io.agora.rtc2.IRtcEngineEventHandler;
