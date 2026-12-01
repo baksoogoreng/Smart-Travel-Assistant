@@ -1,20 +1,28 @@
-# Deploy API ke VPS: FastAPI + Caddy (HTTPS otomatis).
-# Jalankan dari folder deploy/:  docker compose up -d --build
+# Jalankan dari folder deploy/. Butuh api/.env dan api/secrets/firebase-service-account.json.
+#
+#   API saja (port 127.0.0.1:8000)          : docker compose up -d --build
+#   API + HTTPS otomatis (VPS dengan domain) : docker compose --profile https up -d --build
+#   Development (auto-reload, kode di-mount) : docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 services:
   api:
     build: ../api
+    image: smart-travel-api
     env_file: ../api/.env
     restart: unless-stopped
-    expose:
-      - "8000"
+    volumes:
+      - ../api/secrets:/app/secrets:ro
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
 
   caddy:
     image: caddy:2
+    profiles: ["https"]
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     environment:
-      API_DOMAIN: ${API_DOMAIN:?Isi API_DOMAIN di deploy/.env}
+      API_DOMAIN: ${API_DOMAIN:-localhost}
     ports:
       - "80:80"
       - "443:443"

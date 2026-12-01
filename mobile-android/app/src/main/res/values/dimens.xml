@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="jk_screen_padding">16dp</dimen>
+    <dimen name="jk_card_radius">18dp</dimen>
+    <dimen name="jk_card_radius_small">14dp</dimen>
+    <dimen name="jk_field_radius">10dp</dimen>
+    <dimen name="jk_sheet_radius">28dp</dimen>
+    <dimen name="jk_header_height">170dp</dimen>
+    <dimen name="jk_wheel_height">120dp</dimen>
+    <dimen name="jk_icon">22dp</dimen>
+</resources>

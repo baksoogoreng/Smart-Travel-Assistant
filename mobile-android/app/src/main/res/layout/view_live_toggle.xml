@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/liveToggle"
+    android:layout_width="wrap_content"
+    android:layout_height="34dp"
+    android:background="@drawable/bg_pill"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="4dp">
+
+    <ImageView
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:src="@drawable/ic_headphones"
+        app:tint="@color/jk_primary"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:text="@string/chat_live"
+        android:textColor="@color/jk_primary"
+        android:textSize="12sp"
+        android:fontFamily="@font/inter_bold" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/liveSwitch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:scaleX="0.75"
+        android:scaleY="0.75" />
+</LinearLayout>

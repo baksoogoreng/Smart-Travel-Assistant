@@ -1,0 +1,136 @@
+package com.jejakkelana.app.ui.event.schedule;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.jejakkelana.app.R;
+import com.jejakkelana.app.data.model.ItineraryItem;
+import com.jejakkelana.app.databinding.ItemItineraryBinding;
+import com.jejakkelana.app.ui.common.Category;
+import com.jejakkelana.app.ui.common.Ui;
+import com.jejakkelana.app.util.Fmt;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Timeline itinerary satu hari: Selesai / Sekarang / Berikutnya / Diperbarui (F3). */
+public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> {
+
+    public interface OnClick {
+        void onItem(ItineraryItem item);
+    }
+
+    private final List<ItineraryItem> items = new ArrayList<>();
+    private final OnClick onClick;
+    private ZoneId zone = ZoneId.systemDefault();
+
+    public ItineraryAdapter(OnClick onClick) {
+        this.onClick = onClick;
+    }
+
+    public void submit(List<ItineraryItem> list, ZoneId zone) {
+        this.zone = zone;
+        items.clear();
+        items.addAll(list);
+        notifyDataSetChanged();
+    }
+
+    @NonNull
+    @Override
+    public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        return new VH(ItemItineraryBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull VH h, int position) {
+        ItineraryItem it = items.get(position);
+        Context c = h.b.getRoot().getContext();
+        Instant now = Instant.now();
+        boolean isNow = it.isNow(now), done = it.isDone(now) && !isNow, updated = it.recentlyUpdated(now);
+        boolean next = !isNow && !done && isFirstUpcoming(position, now);
+
+        h.b.number.setText(String.valueOf(position + 1));
+        h.b.number.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(c,
+                isNow ? R.color.jk_primary : done ? R.color.jk_lime_dark : R.color.jk_teal_mid)));
+        h.b.rail.setVisibility(position == items.size() - 1 ? View.INVISIBLE : View.VISIBLE);
+        h.b.time.setText(Fmt.timeRange(c, it.start(), it.end(), zone));
+        h.b.title.setText(it.title);
+        h.b.notes.setText(it.notes);
+        Ui.show(h.b.notes, it.notes != null && !it.notes.isEmpty());
+
+        int statusText = 0, bg = R.color.jk_chip_muted, fg = R.color.jk_text_secondary;
+        if (isNow) {
+            statusText = R.string.itin_status_now;
+            bg = R.color.jk_primary;
+            fg = R.color.white;
+        } else if (updated) {
+            statusText = R.string.itin_status_updated;
+            bg = R.color.jk_amber_soft;
+            fg = R.color.jk_amber_text;
+        } else if (done) {
+            statusText = R.string.itin_status_done;
+        } else if (next) {
+            statusText = R.string.itin_status_next;
+            bg = R.color.jk_primary_soft;
+            fg = R.color.jk_primary;
+        }
+        Ui.show(h.b.status, statusText != 0);
+        if (statusText != 0) {
+            h.b.status.setText(statusText);
+            h.b.status.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(c, bg)));
+            h.b.status.setTextColor(ContextCompat.getColor(c, fg));
+        }
+        h.b.card.setBackgroundResource(isNow ? R.drawable.bg_card_highlight : R.drawable.bg_card);
+
+        Ui.show(h.b.meeting, it.isMeetingPoint);
+        if (it.isMeetingPoint) {
+            h.b.meeting.setText(c.getString(R.string.itin_meeting_point, it.placeName != null ? it.placeName : it.title));
+        }
+        h.b.tags.removeAllViews();
+        List<String> tags = new ArrayList<>();
+        if (it.category != null && !"other".equals(it.category)) tags.add(c.getString(Category.label(it.category)));
+        if (it.tags != null) tags.addAll(it.tags);
+        for (String t : tags) {
+            TextView tv = (TextView) LayoutInflater.from(c).inflate(R.layout.view_tag, h.b.tags, false);
+            tv.setText(t);
+            h.b.tags.addView(tv);
+        }
+        Ui.show(h.b.tags, !tags.isEmpty());
+        h.b.thumb.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(c, Category.thumb(it.category))));
+        h.b.thumbIcon.setImageResource(Category.icon(it.category));
+        h.b.getRoot().setAlpha(done ? 0.85f : 1f);
+        h.b.card.setOnClickListener(v -> onClick.onItem(it));
+    }
+
+    private boolean isFirstUpcoming(int position, Instant now) {
+        for (int i = 0; i < position; i++) {
+            ItineraryItem prev = items.get(i);
+            if (!prev.isDone(now) && !prev.isNow(now)) return false;
+        }
+        return items.get(position).start() != null && items.get(position).start().isAfter(now);
+    }
+
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    static class VH extends RecyclerView.ViewHolder {
+        final ItemItineraryBinding b;
+
+        VH(ItemItineraryBinding b) {
+            super(b.getRoot());
+            this.b = b;
+        }
+    }
+}

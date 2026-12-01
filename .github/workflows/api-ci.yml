@@ -29,11 +29,17 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      - name: Compile check
-        run: python -m compileall -q app
+      - name: Lint
+        run: ruff check app tests
 
-      - name: Run tests
-        run: pytest -q
+      - name: Test
+        run: pytest
 
       - name: Build Docker image
-        run: docker build -t api-ci .
+        run: docker build -t smart-travel-api .
+
+      - name: Smoke test container
+        run: |
+          docker run -d --name api -p 8000:8000 smart-travel-api
+          for i in $(seq 1 20); do curl -fsS localhost:8000/health && exit 0; sleep 1; done
+          docker logs api; exit 1

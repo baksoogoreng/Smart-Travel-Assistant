@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Diekspor dari Figma (frame Icons). Warna diganti lewat app:tint / ImageViewCompat. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group android:translateX="2.500" android:translateY="3.500">
+        <path
+            android:pathData="M4 1H15C16.6569 1 18 2.34315 18 4V13C18 14.6569 16.6569 16 15 16H4C2.34315 16 1 14.6569 1 13V4C1 2.34315 2.34315 1 4 1Z"
+            android:strokeColor="#FF1D2433"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M8.3 6.5C8.3 7.49411 7.49411 8.3 6.5 8.3C5.50589 8.3 4.7 7.49411 4.7 6.5C4.7 5.50589 5.50589 4.7 6.5 4.7C7.49411 4.7 8.3 5.50589 8.3 6.5Z"
+            android:strokeColor="#FF1D2433"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M18 12.5L13 7.5L4.5 16"
+            android:strokeColor="#FF1D2433"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

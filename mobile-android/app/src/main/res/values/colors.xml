@@ -1,9 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Warna brand sementara, ganti saat identitas app final -->
-    <color name="brand_primary">#FF00796B</color>
-    <color name="brand_primary_night">#FF4DB6AC</color>
-    <color name="brand_secondary">#FFFF8F00</color>
-    <color name="black">#FF000000</color>
+    <!-- Token warna dari Figma (Pemmob). Pakai nama token, jangan hex langsung di layout. -->
+    <color name="jk_primary">#FF006FFF</color>
+    <color name="jk_primary_soft">#FFE3EEFF</color>
+    <color name="jk_primary_tint">#FFF5F9FF</color>
+    <color name="jk_teal">#FF008BB3</color>
+    <color name="jk_teal_mid">#FF009EC2</color>
+    <color name="jk_sky_top">#FF008BB3</color>
+    <color name="jk_sky_bottom">#FFB7EEFF</color>
+    <color name="jk_sky_pale">#FFE8F6FB</color>
+
+    <color name="jk_text">#FF15334A</color>
+    <color name="jk_text_secondary">#FF5B7180</color>
+    <color name="jk_text_tertiary">#FF7B8E99</color>
+    <color name="jk_text_chip">#FF3F5666</color>
+    <color name="jk_hint">#FF706E72</color>
+
+    <color name="jk_bg">#FFF2FAFD</color>
+    <color name="jk_surface">#FFFFFFFF</color>
+    <color name="jk_chip">#FFE8F6FB</color>
+    <color name="jk_chip_muted">#FFEAF1F4</color>
+    <color name="jk_border">#FFDDEFF5</color>
+    <color name="jk_rail">#FFB9D6E2</color>
+    <color name="jk_field">#FFF1EFF5</color>
+    <color name="jk_field_border">#FFDAD8DD</color>
+
+    <color name="jk_lime">#FFBFE045</color>
+    <color name="jk_lime_dark">#FF91A126</color>
+    <color name="jk_lime_text">#FFB4C830</color>
+    <color name="jk_lime_soft">#FFEEF8C8</color>
+    <color name="jk_green_text">#FF4D7700</color>
+    <color name="jk_grass">#FF5C850F</color>
+
+    <color name="jk_amber">#FFFFB318</color>
+    <color name="jk_amber_soft">#FFFFF0CC</color>
+    <color name="jk_amber_text">#FFA66F00</color>
+    <color name="jk_amber_dark">#FF4A3A10</color>
+
+    <color name="jk_red">#FFE5484D</color>
+    <color name="jk_red_soft">#FFFDE7E8</color>
+    <color name="jk_floor">#FFFFB890</color>
+    <color name="jk_thumb_sage">#FFADD4D1</color>
+    <color name="jk_thumb_sky">#FFA5D1F2</color>
+    <color name="jk_dark">#FF1D2433</color>
+    <color name="jk_scrim">#99000000</color>
+
     <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
 </resources>

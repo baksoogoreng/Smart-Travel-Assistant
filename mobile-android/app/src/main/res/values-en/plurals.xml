@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="service_location_body">
+        <item quantity="one">Visible to members of %1$d Event.</item>
+        <item quantity="other">Visible to members of %1$d Events.</item>
+    </plurals>
+    <plurals name="members_count">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <plurals name="photos_count">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="listened_count">
+        <item quantity="one">heard by %1$d</item>
+        <item quantity="other">heard by %1$d</item>
+    </plurals>
+    <plurals name="unread_count">
+        <item quantity="one">%1$d new message</item>
+        <item quantity="other">%1$d new messages</item>
+    </plurals>
+    <plurals name="sos_sent_to">
+        <item quantity="one">SOS sent to %1$d Event</item>
+        <item quantity="other">SOS sent to %1$d Events</item>
+    </plurals>
+</resources>

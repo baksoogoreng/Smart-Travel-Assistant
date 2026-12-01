@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Badge "10.000 langkah" bergerigi putih-biru -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="@color/jk_primary" />
+    <stroke android:width="2dp" android:color="@color/white" android:dashWidth="3dp" android:dashGap="2dp" />
+</shape>

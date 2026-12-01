@@ -1,11 +1,11 @@
-# PRD — Melancong (nama sementara)
+# PRD — JejakKelana
 
 > Connected Smart Travel Platform: aplikasi Android untuk mengelola perjalanan berkelompok, menggabungkan koordinasi grup, eksplorasi berbasis AI, dan fitur berbasis sensor HP.
 
 | | |
 |---|---|
-| Versi dokumen | 0.6 (draft) |
-| Tanggal | 27 November 2026 |
+| Versi dokumen | 0.9 (draft) |
+| Tanggal | 1 Desember 2026 |
 | Tim | 2 orang |
 | Timeline | 7 hari (1 minggu) |
 | Platform | Android native (Java) |
@@ -22,11 +22,28 @@
 
 **Perubahan v0.6:** endpoint `POST /events` (buat Event lewat server); profil user dipisah menjadi publik dan privat, tanpa token FCM; aturan payload push notification hanya berisi ID; konvensi waktu (UTC + zona waktu IANA).
 
+**Perubahan v0.7 (backend selesai):** aksi organizer yang butuh validasi + push dipindah ke API (perpanjang/akhiri/hapus Event, keluar/keluarkan anggota, mulai/akhiri free time, SOS), menggantikan `/notify/freetime`, `/notify/sos`, `/notify/event`; endpoint baru `GET /geocode/reverse` (caption "10K Steps in Japan 🇯🇵") dan `POST /uploads/signature` (signed upload Cloudinary, API secret tetap di server); `/notify/itinerary` sekarang juga memposting pesan sistem; rute jalan kaki memakai server OSRM FOSSGIS (server demo OSRM hanya untuk mobil); Overpass memakai beberapa server cadangan. Kontrak lengkap di `docs/API.md`.
+
+**Perubahan v0.8:** nama aplikasi ditetapkan **JejakKelana** (sebelumnya placeholder "Melancong"); skema deep link menjadi `jejakkelana://join/{code}`. Package Android diganti dari `com.smarttravel.app` menjadi **`com.jejakkelana.app`** (sebelum didaftarkan ke Firebase; setelah itu permanen).
+
+**Perubahan v0.9 (desain Figma diadopsi + fitur dari desain):**
+- **Struktur tab** mengikuti Figma (bottom nav "Wheel"): **Home** (agenda hari ini + Explore/AI) · Chat · Jadwal · Peta · Lainnya. Saat arsip, Home berganti **Rekap**. Explore tidak lagi tab tersendiri.
+- **Register**: username unik (`@username`) + nama panggilan; profil ditulis lewat `PUT /users/me`. Nomor HP opsional untuk tombol Telepon.
+- **Tempat**: tanpa rating (tidak ada sumber gratis); kartu & detail tempat memakai **foto Wikimedia** (Wikidata/Commons, atribusi ditampilkan), galeri foto sekitar, dan cadangan Wikipedia saat Overpass gagal. Place insight ditambah **spot foto wajib**, **waktu ideal**, **waktu terbaik**.
+- **Ajak teman**: tempat bisa dibagikan ke chat (pesan bertipe `place`).
+- **Voice**: transkrip otomatis voice message/pengumuman (Gemini, `POST /ai/transcribe`); layar **walkie-talkie** penuh dengan opsi "Kirim sebagai pengumuman".
+- **SOS**: tombol SOS per Event (tahan 3 detik) + guncang (semua Event); kirim baterai; layar penerima (jarak, baterai, navigasi, telepon, chat); **Tandai sudah aman** (organizer/pengirim, `sosAlerts`); **nomor darurat lokal** per negara.
+- **Peta Live organizer**: filter Semua/Belum kembali/Di luar area, status anggota (Di luar area, Lokasi mati, Dalam area, Sudah kembali), peringatan keluar area, **Ingatkan anggota yang belum kembali** (`/remind`).
+- **Aktivitas**: milestone 5K/10K/20K, tempat dikunjungi, **peringkat langkah di grup** (`/leaderboard`), "Kembali ke rombongan" (ke titik kumpul / lokasi organizer).
+- **Kamera**: mode Foto/Milestone/Bersama, pilihan frame (milestone & kota), caption otomatis.
+- **Rekap**: stories per hari & milestone (tap kiri/kanan, tahan untuk jeda), **balas** (pesan chat dengan `replyTo`) dan **like** story, simpan ke galeri, album polaroid dengan filter.
+- **Geofence** check-in & keluar area dihitung di foreground service share lokasi (tanpa izin lokasi background).
+
 ---
 
 ## 1. Ringkasan Produk
 
-Melancong menghubungkan **organizer** (travel leader) dan **member** (traveler) dalam satu **Event** perjalanan. Setelah login, pengguna membuat Event atau bergabung lewat kode undangan. Semua aktivitas trip ada di dalam Event itu: chat dan voice message, itinerary, peta anggota, sesi free time, AI explorer, tracking langkah dan rute, album foto, serta SOS.
+JejakKelana menghubungkan **organizer** (travel leader) dan **member** (traveler) dalam satu **Event** perjalanan. Setelah login, pengguna membuat Event atau bergabung lewat kode undangan. Semua aktivitas trip ada di dalam Event itu: chat dan voice message, itinerary, peta anggota, sesi free time, AI explorer, tracking langkah dan rute, album foto, serta SOS.
 
 Fokus produk adalah **group travel management**. Peta, AI, dan sensor adalah pembeda, bukan produk utamanya.
 
@@ -80,7 +97,7 @@ Splash
 - **Home** berisi kartu Event yang sedang berjalan, akan datang, dan **arsip**. Setiap kartu menampilkan nama, tanggal, role saya, dan badge pesan belum dibaca.
 - Status Event mengikuti tanggal: **Akan datang** (sebelum tanggal mulai) → **Berlangsung** → **Arsip** (setelah tanggal selesai berakhir, atau saat organizer menekan "Akhiri Event"). Selama belum arsip, organizer bisa memperpanjang tanggal selesai. Event yang sudah diarsipkan bersifat final: dibuka dalam mode baca saja, menampilkan Rekap Perjalanan (F13), dan tidak bisa dibuka kembali.
 - Satu akun bisa ikut banyak Event. Role melekat **per Event**: bisa jadi organizer di Event A dan member di Event B.
-- Link undangan (`https://…/join/MLC7Q2` atau deep link `melancong://join/MLC7Q2`) yang dibuka di HP langsung membuka layar Gabung Event dengan kode terisi. Kalau belum login, pengguna login dulu, lalu dikembalikan ke layar gabung.
+- Link undangan (`https://…/join/JKV7Q2` atau deep link `jejakkelana://join/JKV7Q2`) yang dibuka di HP langsung membuka layar Gabung Event dengan kode terisi. Kalau belum login, pengguna login dulu, lalu dikembalikan ke layar gabung.
 
 ### 5.2 Struktur Event Hub
 
@@ -99,9 +116,11 @@ Semua fitur ada di dalam Event. Tampilannya memakai bottom navigation dengan 5 t
 └──────────────────────────────────────────────┘
 ```
 
+> **v0.9:** urutan tab final mengikuti Figma: **Home** (agenda + Explore) · Chat · Jadwal · Peta · Lainnya (lihat changelog). Tabel di bawah tetap berlaku untuk isi tiap tab; Explore kini ada di tab Home.
+
 | Tab | Isi |
 |---|---|
-| **Chat** (default) | Chat Event: teks, voice message (tahan tombol mic), pengumuman organizer (di-pin di atas), dan pesan sistem otomatis |
+| **Chat** | Chat Event: teks, voice message (tahan tombol mic), pengumuman organizer (di-pin di atas), dan pesan sistem otomatis |
 | **Jadwal** | Itinerary/rundown. Organizer: tambah/edit/hapus, tandai meeting point, **Mulai Free Time** |
 | **Peta** | Peta anggota yang share lokasi, meeting point, lokasi itinerary, rute pulang + kompas saat free time |
 | **Explore** | AI Free Time Explorer: tempat sekitar, tanya AI, place insight, cuaca |
@@ -303,11 +322,11 @@ Lapisan tambahan di atas F5. F5 wajib selesai dulu. Kalau F5b gagal atau tidak s
 - Push-to-talk ke sebagian anggota saja (sub-grup/bus 1, bus 2)
 - AI itinerary generator dan penyesuaian jadwal otomatis
 - Group polls, expense tracking/split bill
-- Statistik dan leaderboard Event, group achievements
+- Group achievements (leaderboard langkah harian sudah ada sejak v0.9)
 - Barometer (elevasi pendakian), light sensor
 - Peta offline (download tiles)
 - Mode admin/web dashboard untuk agen travel
-- Reply/reaction pesan, chat pribadi antar-anggota
+- Reply/reaction pesan teks, chat pribadi antar-anggota (balas & like **story** sudah ada sejak v0.9)
 
 ## 8. Integrasi Sensor & Hardware
 
@@ -353,7 +372,7 @@ Dengan 2 orang dan 1 minggu, membuat backend lengkap sendiri (auth, database, we
 | Lokal | Room (riwayat tracking & rute), SharedPreferences (pengaturan) |
 | Background | Foreground Service (`location` type) untuk share lokasi & tracking, WorkManager/AlarmManager untuk reminder |
 | Gambar | Glide |
-| Deep link | Intent filter `melancong://join/{code}` (App Links opsional) |
+| Deep link | Intent filter `jejakkelana://join/{code}` (App Links opsional) |
 | Multi-bahasa | `res/values/strings.xml` (Indonesia, default) + `res/values-en/strings.xml`; ganti bahasa di dalam app lewat `AppCompatDelegate.setApplicationLocales()` |
 
 ### 9.3 Dukungan dua bahasa (Indonesia & Inggris)
@@ -386,12 +405,12 @@ Aman dan tidak memakan banyak waktu, **asalkan disiplin dari hari pertama**:
 |---|---|---|
 | Auth, DB realtime | Firebase Auth + Firestore (Spark) | 50K read & 20K write/hari |
 | Push notification | FCM | Gratis tanpa batas praktis |
-| Storage foto & audio | **Cloudinary** free (unsigned upload preset dari Android) | ±25 kredit/bulan. Firebase Storage tidak dipakai karena project baru wajib Blaze plan (butuh kartu kredit) |
+| Storage foto & audio | **Cloudinary** free (signed upload: signature dari `POST /uploads/signature`) | ±25 kredit/bulan. Firebase Storage tidak dipakai karena project baru wajib Blaze plan (butuh kartu kredit) |
 | AI | Gemini API free tier | Ada rate limit per menit/hari, perlu cache & throttle |
 | Peta tiles | OpenFreeMap | Tanpa key |
-| Tempat sekitar | Overpass API (OSM) | Fair use, cache hasilnya |
+| Tempat sekitar | Overpass API (OSM) | Server publik sering penuh: API mencoba beberapa server (`OVERPASS_URLS`) + cache 30 menit |
 | Geocoding/cari lokasi | Nominatim | Maks 1 request/detik, wajib User-Agent |
-| Rute jalan kaki | OSRM public demo server (profil foot) | Demo server, fair use. Cadangan: OpenRouteService (key gratis) |
+| Rute jalan kaki | OSRM FOSSGIS `routing.openstreetmap.de/routed-foot` | Fair use. Kalau gagal, API membalas garis lurus (`approximate: true`) |
 | Cuaca | Open-Meteo | Tanpa key |
 | Live voice (F5b) | **Agora** free tier | Kuota menit gratis per bulan (±10.000 menit; cek angka terbaru di dashboard Agora). Tanpa kartu kredit |
 
@@ -415,11 +434,11 @@ FastAPI ──► Gemini API
 ```
 
 Pembagian tugas:
-- **Langsung dari app ke Firestore:** edit Event, itinerary, chat, lokasi, check-in, metadata foto. Data dilindungi Firestore Security Rules.
-- **Lewat FastAPI:** semua panggilan AI, nearby places, cuaca, rute, pengiriman push notification, serta membuat Event dan join Event dengan kode (supaya kode undangan unik dan tidak bisa ditebak lewat query langsung ke database).
+- **Langsung dari app ke Firestore:** edit nama/destinasi Event, itinerary, chat, lokasi, check-in, metadata foto, aktivitas. Data dilindungi Firestore Security Rules.
+- **Lewat FastAPI:** semua yang butuh validasi server, secret, atau push: buat/gabung/perpanjang/akhiri/hapus Event, keluar/keluarkan anggota, mulai/akhiri free time, SOS, push chat & itinerary, AI, tempat sekitar, cuaca, rute, geocoding, rekap, token Agora, dan signature upload. Tabel lengkap di `docs/API.md` §3.
 
 **Alur kirim pesan chat (teks/voice):**
-1. (Voice saja) App merekam audio lalu mengunggahnya ke Cloudinary dan mendapat `audioUrl`.
+1. (Voice saja) App merekam audio, meminta signature ke `POST /uploads/signature`, lalu mengunggah ke Cloudinary dan mendapat `audioUrl`.
 2. App menulis dokumen pesan ke `events/{id}/messages`. Semua anggota yang membuka chat langsung melihatnya lewat listener.
 3. App memanggil `POST /notify/message` dengan `messageId`. Server mengirim FCM data message ke topic `event_{id}`.
 4. HP penerima menampilkan notifikasi lokal dalam bahasanya, kecuali pengirim sendiri atau kalau chat Event itu sedang terbuka.
@@ -449,7 +468,7 @@ inviteCodes/{code}                 eventId          (hanya dibaca server)
 events/{eventId}
   name, destination, timezone, startAt, endAt, inviteCode, organizerId, createdAt
   endedEarly (bool), pinnedAnnouncementId
-  (status dihitung: now < startAt → upcoming, now ≤ endAt → ongoing, now > endAt → archived)
+  (status dihitung: now < startAt → upcoming, now < endAt → ongoing, selain itu → archived)
   recap/summary            stats{}, perMember{uid: {steps, distanceM, milestones[]}},
                            checkinRate, highlightPhotoIds[], story{id, en}, generatedAt
   members/{uid}            role ("organizer"|"member"), joinedAt, lastReadAt, agoraUid (int)
@@ -459,7 +478,7 @@ events/{eventId}
                            senderId, text, audioUrl, durationSec, imageUrl,
                            systemCode, systemParams{}, listenedBy[], wasLive, createdAt, deleted
   locations/{uid}          lat, lng, accuracy, updatedAt, sharing (bool)
-  freeTimeSessions/{id}    startAt, endAt, meetingLat, meetingLng, meetingName, radiusM, active
+  freeTimeSessions/{id}    startAt, endAt, meetingLat, meetingLng, meetingName, radiusM, active, createdBy, createdAt
     checkins/{uid}         status ("out"|"returned"), checkedInAt, method ("auto"|"manual")
   photos/{id}              imageUrl, uploaderId, lat, lng, caption, milestone, createdAt
 
@@ -480,10 +499,11 @@ activities/{activityId}    (data tracking milik user)
 **Security Rules (garis besar):**
 - Profil publik `users/{uid}` (nama, foto) bisa dibaca semua user yang login. `users/{uid}/private/*` (email, bahasa, daftar Event) hanya bisa dibaca dan ditulis pemiliknya. Tidak ada token FCM yang disimpan, karena notifikasi memakai topic per Event.
 - User hanya bisa membaca/menulis data Event tempat ia menjadi anggota (`members/{uid}` ada).
-- **Arsip:** semua create/update di bawah `events/{id}` ditolak kalau `request.time > endAt`. Pengecualian: hapus foto oleh pengunggah/organizer, update `lastReadAt` milik sendiri, dan pembersihan `locations` oleh pemiliknya. Hanya organizer yang boleh mengubah `endAt`, dan hanya saat Event belum arsip (`request.time <= endAt` yang lama). Nilai baru boleh lebih lambat (Perpanjang) atau sama dengan waktu sekarang (Akhiri Event). Karena tidak ada pengecualian setelah `endAt` lewat, arsip tidak bisa dibuka kembali.
+- **Arsip:** semua create/update di bawah `events/{id}` ditolak kalau `request.time >= endAt`. Pengecualian: hapus foto oleh pengunggah/organizer, update `lastReadAt` milik sendiri, dan pembersihan `locations` oleh pemiliknya. `endAt` hanya bisa diubah lewat API (`/extend`, `/end`), dan API menolaknya kalau Event sudah arsip, jadi arsip tidak bisa dibuka kembali.
+- **Hanya lewat API** (ditolak kalau ditulis langsung dari app): buat/hapus Event, ubah `endAt`/`timezone`, tambah/hapus anggota, `freeTimeSessions`, dan pesan sistem selain `checkin` & `milestone`.
 - `recap` hanya ditulis oleh server (firebase-admin).
 - `live/floor`: anggota hanya boleh mengisi `speakerUid` dengan uid-nya sendiri, dan hanya kalau giliran kosong atau `startedAt` sudah lebih dari 65 detik. Pengecualian: organizer boleh mengambil alih kapan saja. Hanya pemegang giliran (atau organizer) yang boleh mengosongkannya.
-- `itinerary`, `freeTimeSessions`, dan pesan bertipe `announcement` hanya bisa ditulis organizer.
+- `itinerary` dan pesan bertipe `announcement` hanya bisa ditulis organizer.
 - Pesan chat dibuat dengan `senderId == auth.uid`. Pesan hanya bisa dihapus (soft delete) oleh pengirim atau organizer.
 - `photos/{id}` hanya bisa dihapus oleh `uploaderId` atau organizer.
 - `locations/{uid}` dan `checkins/{uid}` hanya bisa ditulis oleh pemiliknya.
@@ -491,39 +511,41 @@ activities/{activityId}    (data tracking milik user)
 
 ## 11. Endpoint API (FastAPI)
 
-Semua endpoint wajib header `Authorization: Bearer <Firebase ID token>`.
+Kontrak lengkap (body, respons, kode error, payload push, kode pesan sistem) ada di **`docs/API.md`**. Semua endpoint kecuali `/health` wajib header `Authorization: Bearer <Firebase ID token>`.
 
 | Method | Path | Fungsi |
 |---|---|---|
-| GET | `/health` | Cek server / keep-alive |
-| POST | `/events` | Body: `{name, destination, timezone, startDate, endDate}` → buat Event, member organizer, dan kode undangan unik |
-| POST | `/events/join` | Body: `{code}` → cek kode & pastikan Event belum arsip, tambahkan user sebagai member, kirim pesan sistem "X bergabung" |
-| GET | `/events/{id}/recap?lang` | Kembalikan rekap; buat dulu (statistik + cerita Gemini) kalau belum ada. Hanya untuk Event yang sudah arsip |
-| POST | `/voice/token` | Body: `{eventId}` → token Agora untuk channel `event_{eventId}` (cek anggota & Event belum arsip). Berlaku beberapa jam |
-| POST | `/notify/event` | Body: `{eventId, change}` (`extended` / `ended`) → push perpanjangan atau Event diakhiri ke semua anggota |
-| POST | `/notify/itinerary` | Body: `{eventId, itemId, change}` → push perubahan itinerary hari ini saat Event berlangsung |
-| GET | `/places/nearby?lat&lng&radius&category` | Tempat sekitar dari Overpass (cached) |
-| GET | `/weather?lat&lng` | Cuaca sekarang + beberapa jam ke depan (Open-Meteo) |
-| GET | `/route?fromLat&fromLng&toLat&toLng` | Rute jalan kaki (OSRM): polyline, jarak, durasi |
-| GET | `/geocode/search?q` | Cari lokasi (Nominatim), untuk input itinerary |
-| POST | `/ai/recommend` | Body: `{eventId, lat, lng, minutesAvailable, query, preferences, lang}` → rekomendasi ter-ranking + alasan |
-| POST | `/ai/place-insight` | Body: `{name, lat, lng, category, lang}` → sejarah, fakta, must-try, must-buy, tips |
-| POST | `/notify/message` | Body: `{eventId, messageId}` → push pesan chat/voice/pengumuman ke anggota Event |
-| POST | `/notify/freetime` | Push mulai/selesai free time |
-| POST | `/notify/sos` | Push darurat + lokasi ke anggota Event |
+| GET | `/health` | Cek server + status integrasi (tanpa auth) |
+| POST | `/events` | Buat Event + organizer + kode undangan unik |
+| POST | `/events/join` | Gabung dengan kode, pesan sistem "X bergabung" |
+| POST | `/events/{id}/extend` | Perpanjang Event (organizer, belum arsip) + push |
+| POST | `/events/{id}/end` | Akhiri Event lebih awal → arsip + push |
+| DELETE | `/events/{id}` | Hapus Event beserta isinya (organizer) |
+| DELETE | `/events/{id}/members/{uid}` | Keluar dari Event / organizer mengeluarkan anggota |
+| POST | `/events/{id}/freetime` | Mulai free time (meeting point dari itinerary atau manual) + push |
+| POST | `/events/{id}/freetime/{sid}/end` | Akhiri free time, kembalikan jumlah yang sudah kembali |
+| GET | `/events/{id}/recap?lang` | Rekap perjalanan (Event arsip), dibuat sekali lalu disimpan |
+| POST | `/sos` | SOS ke semua Event yang sedang berlangsung |
+| POST | `/notify/message` | Push pesan chat setelah ditulis ke Firestore |
+| POST | `/notify/itinerary` | Pesan sistem perubahan itinerary + push untuk item hari ini |
+| GET | `/places/nearby` | Tempat sekitar (Overpass, multi-server, cache) |
+| GET | `/weather` | Cuaca + saran indoor/outdoor (Open-Meteo) |
+| GET | `/route` | Rute jalan kaki (OSRM FOSSGIS, fallback garis lurus) |
+| GET | `/geocode/search` | Cari lokasi (Nominatim) |
+| GET | `/geocode/reverse` | Kota, negara, emoji bendera dari koordinat |
+| POST | `/ai/recommend` | Rekomendasi Gemini dari daftar tempat OSM |
+| POST | `/ai/place-insight` | Sejarah, fakta, makanan, oleh-oleh, tips |
+| POST | `/voice/token` | Token Agora live push-to-talk |
+| POST | `/uploads/signature` | Signature upload Cloudinary (foto, voice, avatar) |
+| GET/PUT | `/users/me` | Profil + username unik + nomor HP + bahasa |
+| GET | `/users/username-available` | Cek username sebelum register (tanpa auth) |
+| POST | `/events/{id}/sos/{alertId}/resolve` | Tandai SOS sudah aman |
+| POST | `/events/{id}/freetime/{sid}/remind` | Ingatkan anggota yang belum kembali |
+| GET | `/events/{id}/leaderboard` | Peringkat langkah per hari |
+| GET | `/places/gallery` | Foto Wikimedia di sekitar tempat |
+| POST | `/ai/transcribe` | Transkrip voice message |
 
 Subscribe/unsubscribe topic FCM `event_{eventId}` dilakukan dari app saat membuat, bergabung, atau keluar dari Event.
-
-**Format respons AI** memakai structured output (JSON schema) dari Gemini supaya mudah di-parse Android:
-```json
-{
-  "summary": "Dengan 90 menit, fokus di area Senso-ji...",
-  "recommendations": [
-    { "placeId": "osm:node/123", "name": "Senso-ji", "lat": 35.71, "lng": 139.79,
-      "reason": "Ikonik, 5 menit jalan kaki", "estMinutes": 30, "indoor": false }
-  ]
-}
-```
 
 ## 12. Otomatisasi
 
@@ -546,7 +568,7 @@ Subscribe/unsubscribe topic FCM `event_{eventId}` dilakukan dari app saat membua
 
 ## 13. Contoh User Journey (Trip Jepang)
 
-1. **Rani** login, menekan **Buat Event** "Tokyo Trip 2026", lalu membagikan kode `MLC7Q2` di grup WhatsApp. Rani menjadi organizer.
+1. **Rani** login, menekan **Buat Event** "Tokyo Trip 2026", lalu membagikan kode `JKV7Q2` di grup WhatsApp. Rani menjadi organizer.
 2. **Dimas** install aplikasi, register, menekan **Gabung Event**, dan memasukkan kode. Event muncul di Home Dimas, dan di chat muncul "Dimas bergabung ke Event." Dimas memakai bahasa English, jadi semua UI dan notifikasinya berbahasa Inggris.
 3. Di tab **Jadwal**, Rani menyusun itinerary: Tokyo Skytree 09.00–12.00, makan siang, Asakusa free time 13.30–15.30, meeting point di Kaminarimon. Dimas langsung melihatnya.
 4. Di Asakusa, Rani menekan **Mulai Free Time (120 menit, radius 1 km)**. Semua anggota mendapat notifikasi dan banner hitung mundur muncul.
@@ -563,7 +585,7 @@ Subscribe/unsubscribe topic FCM `event_{eventId}` dilakukan dari app saat membua
 
 ## 14. USP (Pembeda)
 
-| Aplikasi | Fokus | Yang tidak dimiliki dibanding Melancong |
+| Aplikasi | Fokus | Yang tidak dimiliki dibanding JejakKelana |
 |---|---|---|
 | Google Maps | Navigasi individu | Tidak ada konsep rombongan, role organizer, sesi free time, atau check-in |
 | TripAdvisor | Ulasan tempat | Tidak tahu sisa waktu dan konteks grup; tidak ada koordinasi |
@@ -571,7 +593,7 @@ Subscribe/unsubscribe topic FCM `event_{eventId}` dilakukan dari app saat membua
 | WhatsApp grup | Chat | Informasi tenggelam, tidak ada peta grup, itinerary, atau pengingat terstruktur |
 | Strava | Aktivitas olahraga | Tidak terkait trip dan rombongan wisata |
 
-**Inti pembeda:** Melancong menangani *hari-H perjalanan rombongan* dalam satu Event. Chat, jadwal, peta, dan AI saling terhubung, jadi organizer tetap pegang kendali, member bebas menjelajah dengan AI yang sadar sisa waktu, dan semuanya kembali tepat waktu.
+**Inti pembeda:** JejakKelana menangani *hari-H perjalanan rombongan* dalam satu Event. Chat, jadwal, peta, dan AI saling terhubung, jadi organizer tetap pegang kendali, member bebas menjelajah dengan AI yang sadar sisa waktu, dan semuanya kembali tepat waktu.
 
 ## 15. Kebutuhan Non-Fungsional
 
@@ -595,7 +617,7 @@ Subscribe/unsubscribe topic FCM `event_{eventId}` dilakukan dari app saat membua
 | 3 | MapLibre: tab Peta, live location (foreground service + toggle), marker anggota | Chat Event: RecyclerView multi-tipe, kirim/terima teks, pengumuman di-pin, pesan sistem, `/notify/message` |
 | 4 | Free time: mulai sesi, banner, geofence, check-in, reminder lokal, `/route` + kompas | `/ai/recommend` + `/ai/place-insight` (Gemini structured output), tab Explore (chat AI, marker, insight, cuaca) |
 | 5 | Activity tracker: step counter + rekam rute + Room + ringkasan | Voice message: tahan-rekam, upload Cloudinary, bubble player, "didengar oleh" |
-| 6 | Milestone + CameraX frame + album (upload & hapus sesuai hak akses); SOS (tombol + shake) | **Live push-to-talk (F5b):** `/voice/token`, join channel Agora, giliran bicara, rekaman lokal → voice message; `/notify/sos`, `/notify/itinerary` |
+| 6 | Milestone + CameraX frame + album (upload & hapus sesuai hak akses); SOS (tombol + shake) | **Live push-to-talk (F5b):** `/voice/token`, join channel Agora, giliran bicara, rekaman lokal → voice message; `/sos`, `/notify/itinerary` |
 | 7 | Perpanjang Event + pengingat hari terakhir, mode arsip (UI read-only, stop lokasi/tracking) + layar Rekap; integrasi & testing di 2 HP fisik | `/events/{id}/recap` (statistik + cerita Gemini), rules arsip, Dengar Live di background, unread badge, terjemahan `values-en`, data demo, dokumentasi |
 
 **Prioritas kalau waktu habis** (dipotong dari bawah): share rekomendasi AI ke chat → cerita AI di Rekap → Dengar Live di background → live push-to-talk (F5b) secara keseluruhan. Semua fitur di atasnya tetap wajib.
@@ -613,7 +635,7 @@ Subscribe/unsubscribe topic FCM `event_{eventId}` dilakukan dari app saat membua
 | Chat menambah beban kerja | Hari 3 molor | Mulai dari teks saja; reply, reaction, dan edit pesan ditunda |
 | Render cold start ±50 detik | AI/notif terasa lambat | Ping `/health` tiap 10 menit via cron-job.org menjelang & saat demo |
 | Rate limit Gemini free tier | AI gagal saat demo | Cache respons, batasi request, tampilkan pesan ramah dan fallback ke daftar nearby biasa |
-| Overpass/OSRM/Nominatim lambat atau membatasi | Peta kosong | Cache di backend, timeout pendek, siapkan server cadangan (instance Overpass lain, OpenRouteService) |
+| Overpass/OSRM/Nominatim lambat atau membatasi | Peta kosong | Cache di backend, beberapa server Overpass (`OVERPASS_URLS`), rute fallback garis lurus. Saat uji 30 Nov 2026 server Overpass utama sering penuh (respons 5–15 detik lewat server cadangan) |
 | HP tidak punya step counter/magnetometer | Fitur tidak jalan | Deteksi sensor, fallback estimasi GPS, sembunyikan kompas |
 | Background location dibatasi (Android 10+ / pabrikan HP) | Lokasi berhenti terkirim | Foreground service + notifikasi, sarankan pengguna mematikan battery optimization |
 | Kuota read/write Firestore | Ditolak setelah batas harian | Interval lokasi ≥20 detik + filter jarak 15 m, paginasi chat |
@@ -625,20 +647,20 @@ Subscribe/unsubscribe topic FCM `event_{eventId}` dilakukan dari app saat membua
 ## 18. Struktur Repo (Monorepo)
 
 ```
-melancong/
-├── mobile-android/        # Android Studio project (Java)
-├── api/                   # FastAPI
+Smart-Travel-Assistant/
+├── mobile-android/        # Android Studio project (Java), package com.jejakkelana.app
+├── api/                   # FastAPI (detail: api/README.md)
 │   ├── app/
-│   │   ├── main.py
-│   │   ├── routers/       # events, places, weather, route, ai, notify, voice
-│   │   ├── services/      # gemini, overpass, osrm, fcm
-│   │   └── core/          # config, auth (firebase token)
-│   ├── requirements.txt
-│   └── .env.example       # GEMINI_API_KEY, FIREBASE_CREDENTIALS, ...
-├── firebase/
-│   └── firestore.rules
-├── docs/
-│   └── PRD.md
+│   │   ├── main.py, schemas.py
+│   │   ├── core/          # config, auth, firebase, errors, deps, cache, ratelimit
+│   │   ├── routers/       # events, sos, notify, places, weather, route, geocode, ai, voice, uploads
+│   │   └── services/      # lifecycle, coordination, ai, recap, places, weather, routing, geocode, push, ...
+│   ├── tests/             # pytest tanpa jaringan (Firestore/FCM/Gemini palsu)
+│   ├── secrets/           # service account Firebase (tidak di-commit)
+│   ├── Dockerfile, Makefile, .env.example
+├── firebase/              # firestore.rules, indexes, emulator config
+├── deploy/                # Docker Compose (API + Caddy HTTPS, mode dev)
+├── docs/                  # PRD.md, API.md, concept-brief.txt
 └── README.md
 ```
 
@@ -667,4 +689,5 @@ melancong/
 - Voice memakai pendekatan hybrid: live push-to-talk (Agora) untuk anggota yang online + voice message tersimpan untuk semua. Live push-to-talk berstatus stretch goal dengan voice message sebagai cadangan.
 
 **Masih terbuka**
-- Nama final aplikasi (sekarang placeholder "Melancong").
+- Ikon launcher & ikon notifikasi final (daftar ekspor: `mobile-android/design-assets/README.md`).
+- Field Firestore tambahan v0.9 dirangkum di `docs/API.md` §7.

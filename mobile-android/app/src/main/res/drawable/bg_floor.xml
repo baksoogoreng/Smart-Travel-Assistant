@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lantai oranye bergaris diagonal (Figma: lantai + Line) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><color android:color="@color/jk_floor" /></item>
+    <item android:drawable="@drawable/pattern_floor_lines" />
+</layer-list>

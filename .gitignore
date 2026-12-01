@@ -6,6 +6,8 @@
 *-firebase-adminsdk-*.json
 *.jks
 *.keystore
+api/secrets/*
+!api/secrets/README.md
 
 # ===== OS / Editor =====
 .DS_Store

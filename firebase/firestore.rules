@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// DRAFT — mengikuti PRD §10. Uji di Firebase Emulator sebelum deploy.
+// Mengikuti PRD §10 & docs/API.md §3. Uji di Firebase Emulator sebelum deploy.
+// Aksi yang butuh validasi/push (buat/gabung/akhiri Event, free time, SOS) hanya lewat API (firebase-admin melewati rules).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -13,20 +14,28 @@ service cloud.firestore {
     function isMember(eventId) { return signedIn() && exists(memberPath(eventId)); }
     function isOrganizer(eventId) { return isMember(eventId) && get(memberPath(eventId)).data.role == 'organizer'; }
     // Event belum arsip (memakai waktu server)
-    function isOpen(eventId) { return request.time <= get(eventPath(eventId)).data.endAt; }
+    function isOpen(eventId) { return request.time < get(eventPath(eventId)).data.endAt; }
     function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
 
     // ---------- Users ----------
-    // Profil publik: hanya name, photoUrl, createdAt
+    // Profil publik (name, username, photoUrl, createdAt). Ditulis lewat API (PUT /users/me)
+    // supaya username unik terjamin.
     match /users/{userId} {
       allow read: if signedIn();
-      allow write: if signedIn() && me() == userId
-        && request.resource.data.keys().hasOnly(['name', 'photoUrl', 'createdAt']);
+      allow write: if false;
 
-      // Data pribadi (email, language, eventIds): hanya pemilik
+      // Data pribadi (email, phone, language, eventIds): hanya pemilik.
+      // eventIds & phone dikelola server; app boleh mengubah language.
       match /private/{docId} {
-        allow read, write: if signedIn() && me() == userId;
+        allow read: if signedIn() && me() == userId;
+        allow create, update: if signedIn() && me() == userId
+          && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['language']);
       }
+    }
+
+    // Reservasi username unik: hanya server
+    match /usernames/{username} {
+      allow read, write: if false;
     }
 
     // Hanya server (firebase-admin) yang membaca/menulis kode undangan
@@ -43,22 +52,18 @@ service cloud.firestore {
     // ---------- Events ----------
     match /events/{eventId} {
       allow read: if isMember(eventId);
-      // Event dibuat lewat API (POST /events)
-      allow create: if false;
-      // Organizer mengedit saat belum arsip. endAt hanya boleh diperpanjang,
-      // atau diset ke waktu sekarang (Akhiri Event, pakai serverTimestamp).
+      // Buat, perpanjang, akhiri, dan hapus Event lewat API (POST /events, /extend, /end, DELETE).
+      allow create, delete: if false;
+      // Organizer hanya boleh mengubah info tampilan selama belum arsip.
       allow update: if isOrganizer(eventId)
-        && request.time <= resource.data.endAt
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['organizerId', 'inviteCode', 'createdAt', 'startAt'])
-        && (request.resource.data.endAt >= resource.data.endAt || request.resource.data.endAt == request.time);
-      allow delete: if isOrganizer(eventId);
+        && request.time < resource.data.endAt
+        && onlyChanges(['name', 'destination', 'pinnedAnnouncementId']);
 
       match /members/{memberId} {
         allow read: if isMember(eventId);
-        allow create: if false; // lewat API (POST /events, POST /events/join)
+        // gabung, keluar, dan dikeluarkan lewat API (POST /events/join, DELETE /events/{id}/members/{uid})
+        allow create, delete: if false;
         allow update: if me() == memberId && onlyChanges(['lastReadAt']);
-        // keluar sendiri atau dikeluarkan organizer, hanya saat Event belum arsip
-        allow delete: if isOpen(eventId) && (me() == memberId || isOrganizer(eventId));
       }
 
       match /itinerary/{itemId} {
@@ -70,8 +75,11 @@ service cloud.firestore {
         allow read: if isMember(eventId);
         allow create: if isMember(eventId) && isOpen(eventId)
           && request.resource.data.senderId == me()
-          && request.resource.data.type in ['text', 'voice', 'announcement', 'photo', 'system']
-          && (request.resource.data.type != 'announcement' || isOrganizer(eventId));
+          && request.resource.data.type in ['text', 'voice', 'announcement', 'photo', 'place', 'system']
+          && !('transcript' in request.resource.data)
+          && (request.resource.data.type != 'announcement' || isOrganizer(eventId))
+          // pesan sistem lain (SOS, free time, event_ended, ...) hanya dibuat server
+          && (request.resource.data.type != 'system' || request.resource.data.systemCode in ['checkin', 'milestone']);
         allow update: if isMember(eventId) && (
           // tandai sudah didengar (hanya menambah uid sendiri)
           (onlyChanges(['listenedBy'])
@@ -91,7 +99,7 @@ service cloud.firestore {
 
       match /freeTimeSessions/{sessionId} {
         allow read: if isMember(eventId);
-        allow write: if isOrganizer(eventId) && isOpen(eventId);
+        allow write: if false; // mulai/akhiri lewat API (POST /events/{id}/freetime)
 
         match /checkins/{memberId} {
           allow read: if isMember(eventId);
@@ -104,7 +112,19 @@ service cloud.firestore {
         allow create: if isMember(eventId) && isOpen(eventId) && request.resource.data.uploaderId == me();
         // hapus oleh pengunggah atau organizer, juga setelah arsip
         allow delete: if isMember(eventId) && (resource.data.uploaderId == me() || isOrganizer(eventId));
-        allow update: if false;
+        // like/unlike story & foto: hanya menambah/menghapus uid sendiri di likedBy
+        allow update: if isMember(eventId) && onlyChanges(['likedBy'])
+          && request.resource.data.get('likedBy', []).toSet()
+               .difference(resource.data.get('likedBy', []).toSet())
+               .union(resource.data.get('likedBy', []).toSet()
+                 .difference(request.resource.data.get('likedBy', []).toSet()))
+               .hasOnly([me()]);
+      }
+
+      // SOS: dibuat & ditandai aman lewat API (POST /sos, /events/{id}/sos/{alertId}/resolve)
+      match /sosAlerts/{alertId} {
+        allow read: if isMember(eventId);
+        allow write: if false;
       }
 
       match /recap/{docId} {
@@ -119,7 +139,7 @@ service cloud.firestore {
           isOrganizer(eventId)
           // ambil giliran: kosong atau giliran lama sudah >65 detik
           || (request.resource.data.speakerUid == me()
-            && (resource == null || resource.data.speakerUid == null
+            && (resource == null || resource.data.speakerUid == null || resource.data.speakerUid == me()
               || resource.data.startedAt < request.time - duration.value(65, 's')))
           // lepas giliran milik sendiri
           || (resource != null && resource.data.speakerUid == me()

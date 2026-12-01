@@ -1,11 +1,99 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Material 3. Setiap layar memakai MaterialToolbar sendiri (NoActionBar). -->
-    <style name="Base.Theme.SmartTravel" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/brand_primary</item>
+    <!-- Desain Figma hanya versi terang, jadi app memakai tema Light. -->
+    <style name="Base.Theme.SmartTravel" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/jk_primary</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/brand_secondary</item>
-        <item name="colorOnSecondary">@color/black</item>
+        <item name="colorPrimaryContainer">@color/jk_primary_soft</item>
+        <item name="colorOnPrimaryContainer">@color/jk_text</item>
+        <item name="colorSecondary">@color/jk_teal</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/jk_chip</item>
+        <item name="colorOnSecondaryContainer">@color/jk_text_chip</item>
+        <item name="colorTertiary">@color/jk_lime_dark</item>
+        <item name="colorError">@color/jk_red</item>
+        <item name="android:colorBackground">@color/jk_bg</item>
+        <item name="colorSurface">@color/jk_surface</item>
+        <item name="colorSurfaceContainerLow">@color/jk_surface</item>
+        <item name="colorSurfaceContainer">@color/jk_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/jk_surface</item>
+        <item name="colorOnSurface">@color/jk_text</item>
+        <item name="colorOnSurfaceVariant">@color/jk_text_secondary</item>
+        <item name="colorOutline">@color/jk_border</item>
+        <item name="colorOutlineVariant">@color/jk_border</item>
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="fontFamily">@font/inter_regular</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Jk.Headline</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Jk.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Jk.Title</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Jk.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Jk.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Jk.Body</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Jk.Caption</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Jk.Button</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Jk.Label</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Jk.Micro</item>
+        <item name="materialButtonStyle">@style/Widget.Jk.Button</item>
+        <item name="materialCardViewStyle">@style/Widget.Jk.Card</item>
+        <item name="chipStyle">@style/Widget.Jk.Chip</item>
+        <item name="textInputStyle">@style/Widget.Jk.TextInput</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Jk.BottomSheet</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Jk.Dialog</item>
+        <item name="materialSwitchStyle">@style/Widget.Jk.Switch</item>
     </style>
 
     <style name="Theme.SmartTravel" parent="Base.Theme.SmartTravel" />
+
+    <!-- Layar penuh gelap: kamera & stories -->
+    <style name="Theme.SmartTravel.Immersive" parent="Theme.SmartTravel">
+        <item name="android:colorBackground">@color/black</item>
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.SmartTravel.Splash" parent="Theme.SmartTravel">
+        <item name="android:windowBackground">@drawable/bg_splash</item>
+    </style>
+
+    <style name="ThemeOverlay.Jk.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Jk.BottomSheet</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+
+    <style name="Widget.Jk.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/jk_surface</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Jk.Sheet</item>
+    </style>
+
+    <style name="ShapeAppearance.Jk.Sheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">@dimen/jk_sheet_radius</item>
+        <item name="cornerSizeTopRight">@dimen/jk_sheet_radius</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+
+    <style name="ThemeOverlay.Jk.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/jk_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/jk_surface</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.Jk.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.Jk.Thumb" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/jk_card_radius_small</item>
+    </style>
+
+    <style name="ShapeAppearance.Jk.Round" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="ShapeAppearance.Jk.Dialog" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
 </resources>

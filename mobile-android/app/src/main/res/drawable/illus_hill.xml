@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma Assets: gunung (bukit + rumput) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="361dp"
+    android:height="123.901dp"
+    android:viewportWidth="361"
+    android:viewportHeight="123.901">
+    <path
+        android:pathData="M0,71.901h360v52h-360z"
+        android:fillColor="#FF5C850F" />
+    <path
+        android:pathData="M150.737 38.5164C131.946 39.3779 93.0827 61.1318 76 71.901H360V1.901H319.429C304.908 1.901 270.672 18.4138 255.368 26.6702C249.389 32.701 183.123 37.0805 150.737 38.5164Z"
+        android:fillColor="#FF5C850F" />
+    <path
+        android:pathData="M303.5 77.901C313.184 51.5171 292.504 20.894 292 9.40099C310.914 -0.941855 345.834 -0.930949 361 0.975928V123.901H268C259.123 109.11 299.801 87.7283 303.5 77.901Z"
+        android:fillColor="#FF4D7700" />
+</vector>

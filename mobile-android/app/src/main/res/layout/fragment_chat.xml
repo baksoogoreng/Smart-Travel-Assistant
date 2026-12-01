@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tab Chat (Figma "Chat – Voice Message") -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/jk_bg"
+    android:orientation="vertical">
+
+    <include
+        android:id="@+id/header"
+        layout="@layout/view_event_header" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="-24dp"
+        android:layout_weight="1"
+        android:background="@drawable/bg_sheet_top">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/messages"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="12dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="12dp" />
+
+        <TextView
+            android:id="@+id/empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="32dp"
+            android:text="@string/chat_empty"
+            android:textAppearance="@style/TextAppearance.Jk.BodySecondary"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/holdHint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="10dp"
+            android:layout_marginBottom="4dp"
+            android:background="@drawable/bg_pill"
+            android:backgroundTint="@color/jk_teal"
+            android:paddingStart="10dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="3dp"
+            android:text="@string/chat_hold_to_talk"
+            android:textColor="@color/white"
+            android:textSize="10sp"
+            android:fontFamily="@font/inter_semibold" />
+    </FrameLayout>
+
+    <!-- Banner arsip (read-only) -->
+    <TextView
+        android:id="@+id/archivedBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/jk_lime_soft"
+        android:gravity="center"
+        android:padding="14dp"
+        android:text="@string/chat_archived"
+        android:textAppearance="@style/TextAppearance.Jk.Label"
+        android:textColor="@color/jk_green_text"
+        android:visibility="gone" />
+
+    <!-- Status rekam -->
+    <LinearLayout
+        android:id="@+id/recordingBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/jk_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:background="@drawable/bg_circle"
+            android:backgroundTint="@color/jk_red" />
+
+        <TextView
+            android:id="@+id/recordingTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textAppearance="@style/TextAppearance.Jk.TitleSmall"
+            tools:text="0:07" />
+
+        <TextView
+            android:id="@+id/recordingHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end"
+            android:text="@string/chat_slide_cancel"
+            android:textColor="@color/jk_red"
+            android:textSize="12sp"
+            android:fontFamily="@font/inter_semibold" />
+    </LinearLayout>
+
+    <!-- Input -->
+    <LinearLayout
+        android:id="@+id/inputBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/jk_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/attach"
+            style="@style/Widget.Jk.IconButton"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:contentDescription="@string/chat_attach"
+            app:backgroundTint="@color/jk_chip_muted"
+            app:icon="@drawable/ic_plus" />
+
+        <EditText
+            android:id="@+id/input"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_pill"
+            android:backgroundTint="@color/jk_field"
+            android:hint="@string/chat_input_hint"
+            android:importantForAutofill="no"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLines="4"
+            android:minHeight="40dp"
+            android:paddingStart="14dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="8dp"
+            android:textColor="@color/jk_text"
+            android:textColorHint="@color/jk_text_tertiary"
+            android:textSize="13sp" />
+
+        <FrameLayout
+            android:id="@+id/micButton"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_circle"
+            android:backgroundTint="@color/jk_lime"
+            android:contentDescription="@string/chat_hold_to_talk"
+            android:padding="3dp">
+
+            <ImageView
+                android:id="@+id/micIcon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_circle"
+                android:backgroundTint="@color/jk_primary"
+                android:padding="11dp"
+                android:src="@drawable/ic_mic"
+                app:tint="@color/white"
+                android:contentDescription="@null" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <Space
+        android:id="@+id/wheelSpace"
+        android:layout_width="match_parent"
+        android:layout_height="0dp" />
+</LinearLayout>

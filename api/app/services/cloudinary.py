@@ -1,0 +1,49 @@
+"""Signature untuk signed upload Cloudinary.
+
+API secret tetap di server. Android meminta signature, lalu upload file langsung ke Cloudinary
+(multipart: file, api_key, timestamp, folder, allowed_formats, signature).
+"""
+
+import hashlib
+from datetime import datetime
+
+from app.core.config import get_settings
+
+KINDS = {
+    # kind: (resource_type, allowed_formats)
+    "photo": ("image", "jpg,jpeg,png,webp,heic"),
+    "voice": ("video", "m4a,aac,mp3,ogg,opus,wav"),  # Cloudinary menyimpan audio sebagai resource "video"
+    "avatar": ("image", "jpg,jpeg,png,webp"),
+}
+
+
+def sign(params: dict[str, str | int], api_secret: str) -> str:
+    to_sign = "&".join(f"{k}={params[k]}" for k in sorted(params))
+    return hashlib.sha1((to_sign + api_secret).encode()).hexdigest()
+
+
+def folder_for(kind: str, uid: str, event_id: str | None) -> str:
+    root = get_settings().cloudinary_root_folder.strip("/")
+    if kind == "avatar":
+        return f"{root}/users/{uid}"
+    return f"{root}/events/{event_id}/{kind}s"
+
+
+def build_signature(kind: str, uid: str, event_id: str | None, now: datetime) -> dict:
+    s = get_settings()
+    resource_type, allowed_formats = KINDS[kind]
+    params = {
+        "allowed_formats": allowed_formats,
+        "folder": folder_for(kind, uid, event_id),
+        "timestamp": int(now.timestamp()),
+    }
+    return {
+        "uploadUrl": f"https://api.cloudinary.com/v1_1/{s.cloudinary_cloud_name}/{resource_type}/upload",
+        "cloudName": s.cloudinary_cloud_name,
+        "apiKey": s.cloudinary_api_key,
+        "resourceType": resource_type,
+        "timestamp": params["timestamp"],
+        "folder": params["folder"],
+        "allowedFormats": allowed_formats,
+        "signature": sign(params, s.cloudinary_api_secret),
+    }

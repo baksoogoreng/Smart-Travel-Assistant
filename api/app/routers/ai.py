@@ -1,37 +1,43 @@
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
 
+from app.core import clock
 from app.core.auth import CurrentUser, get_current_user
-from app.routers import not_implemented
+from app.core.config import get_settings
+from app.core.deps import get_db, get_gemini, get_http_client
+from app.core.ratelimit import RateLimiter
+from app.schemas import PlaceInsightIn, PlaceInsightOut, RecommendIn, RecommendOut, TranscribeIn, TranscribeOut
+from app.services import ai
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
-
-class RecommendRequest(BaseModel):
-    eventId: str
-    lat: float
-    lng: float
-    minutesAvailable: int | None = None
-    query: str
-    preferences: list[str] = []
-    lang: str = "id"
+limiter = RateLimiter(lambda: get_settings().ai_rate_limit_per_minute, 60)
 
 
-class PlaceInsightRequest(BaseModel):
-    name: str
-    lat: float
-    lng: float
-    category: str | None = None
-    lang: str = "id"
+@router.post("/recommend", response_model=RecommendOut)
+def recommend(
+    body: RecommendIn, user: CurrentUser = Depends(get_current_user),
+    db=Depends(get_db), http=Depends(get_http_client), gemini=Depends(get_gemini),
+):
+    """Rekomendasi tempat dari Gemini berdasarkan lokasi, sisa waktu free time, cuaca, dan permintaan."""
+    limiter.check(user.uid)
+    return ai.recommend(db, http, gemini, user, body, clock.now())
 
 
-@router.post("/recommend")
-def recommend(body: RecommendRequest, user: CurrentUser = Depends(get_current_user)):
-    """Gemini memilih & mengurutkan tempat dari data Overpass berdasarkan konteks (waktu, cuaca, query)."""
-    raise not_implemented()
+@router.post("/place-insight", response_model=PlaceInsightOut)
+def place_insight(
+    body: PlaceInsightIn, user: CurrentUser = Depends(get_current_user),
+    http=Depends(get_http_client), gemini=Depends(get_gemini),
+):
+    """Sejarah, fakta, makanan wajib, oleh-oleh, dan tips sebuah tempat. Di-cache 24 jam."""
+    limiter.check(user.uid)
+    return ai.place_insight(http, gemini, body)
 
 
-@router.post("/place-insight")
-def place_insight(body: PlaceInsightRequest, user: CurrentUser = Depends(get_current_user)):
-    """Sejarah, fakta, must-try, must-buy, dan tips lokal sebuah tempat."""
-    raise not_implemented()
+@router.post("/transcribe", response_model=TranscribeOut)
+def transcribe(
+    body: TranscribeIn, user: CurrentUser = Depends(get_current_user),
+    db=Depends(get_db), http=Depends(get_http_client), gemini=Depends(get_gemini),
+):
+    """Transkrip voice message (dipanggil pengirim setelah pesan terkirim). Disimpan di `messages/{id}.transcript`."""
+    limiter.check(user.uid)
+    return ai.transcribe_message(db, http, gemini, user, body.eventId, body.messageId)

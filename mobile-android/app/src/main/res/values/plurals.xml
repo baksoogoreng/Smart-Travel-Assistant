@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="service_location_body">
+        <item quantity="one">Terlihat oleh anggota %1$d Event.</item>
+        <item quantity="other">Terlihat oleh anggota %1$d Event.</item>
+    </plurals>
+    <plurals name="members_count">
+        <item quantity="one">%1$d anggota</item>
+        <item quantity="other">%1$d anggota</item>
+    </plurals>
+    <plurals name="photos_count">
+        <item quantity="one">%1$d foto</item>
+        <item quantity="other">%1$d foto</item>
+    </plurals>
+    <plurals name="listened_count">
+        <item quantity="one">didengar %1$d</item>
+        <item quantity="other">didengar %1$d</item>
+    </plurals>
+    <plurals name="unread_count">
+        <item quantity="one">%1$d pesan baru</item>
+        <item quantity="other">%1$d pesan baru</item>
+    </plurals>
+    <plurals name="sos_sent_to">
+        <item quantity="one">SOS terkirim ke %1$d Event</item>
+        <item quantity="other">SOS terkirim ke %1$d Event</item>
+    </plurals>
+</resources>

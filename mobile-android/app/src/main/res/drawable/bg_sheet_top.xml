@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Panel putih dengan sudut atas membulat (konten di bawah header langit) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/jk_bg" />
+    <corners android:topLeftRadius="@dimen/jk_sheet_radius" android:topRightRadius="@dimen/jk_sheet_radius" />
+</shape>

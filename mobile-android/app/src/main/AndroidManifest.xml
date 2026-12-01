@@ -2,12 +2,38 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Jaringan -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- Izin lain (lokasi, kamera, mikrofon, activity recognition, notifikasi, foreground service)
-         ditambahkan saat fiturnya dikerjakan. Daftar lengkap: docs/PRD.md §15. -->
+    <!-- GPS: share lokasi, free time, tracking, SOS (sensor #1) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Step counter (sensor #2) -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Kamera milestone & album (sensor #3) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Mikrofon: voice message & live push-to-talk (sensor #4) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Notifikasi, foreground service, SOS -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Simpan foto ke galeri di Android 8–9 -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <application
+        android:name=".JejakApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -18,14 +44,86 @@
         android:theme="@style/Theme.SmartTravel"
         tools:targetApi="33">
 
+        <!-- Router: splash → login / Home. Menangani deep link undangan jejakkelana://join/{code} -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/Theme.SmartTravel.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="jejakkelana" android:host="join" />
+            </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.auth.AuthActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.home.HomeActivity" android:launchMode="singleTop" />
+        <activity android:name=".ui.settings.SettingsActivity" android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.event.EventHubActivity"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.event.explore.PlaceDetailActivity" />
+        <activity android:name=".ui.event.chat.PushToTalkActivity" />
+        <activity
+            android:name=".ui.event.schedule.ItineraryEditActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.event.more.EventInfoActivity" />
+        <activity android:name=".ui.event.more.activity.TrackerActivity" />
+        <activity android:name=".ui.event.more.album.AlbumActivity" />
+        <activity android:name=".ui.event.more.members.MembersActivity" />
+        <activity
+            android:name=".ui.event.camera.MilestoneCameraActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.SmartTravel.Immersive" />
+        <activity
+            android:name=".ui.event.recap.StoryViewerActivity"
+            android:theme="@style/Theme.SmartTravel.Immersive"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.event.sos.SosActivity"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+        <activity
+            android:name=".ui.event.sos.SosAlertActivity"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
+        <service
+            android:name=".service.LocationShareService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+        <service
+            android:name=".service.TrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+        <service
+            android:name=".service.JejakMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".notification.AlarmReceiver"
+            android:exported="false" />
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="messages" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
 
         <!-- Menyimpan pilihan bahasa app otomatis di Android < 13 (AppCompatDelegate.setApplicationLocales) -->
         <service

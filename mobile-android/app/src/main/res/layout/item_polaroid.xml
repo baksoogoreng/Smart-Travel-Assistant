@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Figma "Polaroid" -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="6dp">
+
+    <LinearLayout
+        android:id="@+id/frame"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_polaroid"
+        android:elevation="3dp"
+        android:orientation="vertical"
+        android:padding="6dp">
+
+        <ImageView
+            android:id="@+id/photo"
+            android:layout_width="match_parent"
+            android:layout_height="170dp"
+            android:background="@color/jk_chip"
+            android:scaleType="centerCrop"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/jk_text"
+            android:textSize="11sp"
+            android:fontFamily="@font/inter_medium"
+            tools:text="Kaminarimon — Hari 2" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="48dp"
+        android:layout_height="14dp"
+        android:layout_gravity="top|center_horizontal"
+        android:background="@drawable/bg_tape"
+        android:elevation="4dp"
+        android:rotation="-3" />
+
+    <TextView
+        android:id="@+id/badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="-4dp"
+        android:background="@drawable/bg_pill"
+        android:backgroundTint="@color/jk_lime_soft"
+        android:elevation="4dp"
+        android:paddingStart="8dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="2dp"
+        android:textColor="@color/jk_green_text"
+        android:textSize="10sp"
+        android:fontFamily="@font/inter_semibold"
+        android:visibility="gone"
+        tools:text="Milestone · Dimas"
+        tools:visibility="visible" />
+</FrameLayout>

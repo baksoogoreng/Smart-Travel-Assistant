@@ -1,91 +1,94 @@
-# Mobile Android (Java)
+# Mobile Android (Java) — JejakKelana
 
-- Package / applicationId: `com.smarttravel.app` (permanen, jangan diganti)
-- Nama app: `app_name` di `res/values/strings.xml` (sementara "Melancong")
-- minSdk 26 · targetSdk 37 · Java 17 · View Binding · Material 3
-
-## Struktur Package
-
-```
-com.smarttravel.app
-├── MainActivity            # entry point → nanti router: auth / home
-├── data/
-│   ├── model/              # Event, Member, Message, ItineraryItem, ... (PRD §10)
-│   ├── repository/         # satu repository per domain
-│   ├── remote/             # ApiClient (Retrofit), ApiService, AuthInterceptor, Firestore, Cloudinary
-│   │   └── dto/            # request/response FastAPI
-│   └── local/              # Room + SharedPreferences
-├── ui/
-│   ├── common/             # komponen bersama
-│   ├── auth/               # F1 login/register
-│   ├── home/               # F2 daftar Event, buat/gabung
-│   ├── settings/           # profil, bahasa, logout
-│   └── event/              # Event Hub (bottom nav)
-│       ├── chat/           # F4, F5, F5b
-│       ├── schedule/       # F3, F7
-│       ├── map/            # F6, F7
-│       ├── explore/        # F8
-│       ├── more/           # menu Lainnya
-│       │   ├── activity/   # F9, F10 tracker & milestone
-│       │   ├── album/      # F10, F11 kamera & album
-│       │   └── members/    # anggota & check-in
-│       └── recap/          # F13
-├── service/                # foreground service (lokasi, tracking, Dengar Live), FCM service
-├── sensor/                 # step counter, kompas, shake detector
-├── notification/           # channel, notifikasi lokal, reminder, geofence receiver
-└── util/                   # waktu, permission, helper
-```
-
-Penjelasan tiap package ada di `package-info.java` masing-masing.
-
-## Konvensi
-
-- **Alur MVVM:** Fragment/Activity → ViewModel (LiveData) → Repository → Firestore/Retrofit/Room. UI tidak memanggil Firestore atau Retrofit langsung.
-- **Penamaan:** `ChatFragment` + `ChatViewModel` + `fragment_chat.xml`; item list `item_message_text.xml`; Activity `activity_event_hub.xml`.
-- **String:** semua teks UI di `res/values/strings.xml` (Indonesia) **dan** `res/values-en/strings.xml` (English). Lint `HardcodedText` di-set error.
-- **Waktu:** `java.time` + zona waktu Event (PRD §10).
-- **Satu fitur, satu package:** dengan begitu dua orang bisa kerja paralel tanpa banyak konflik merge.
-- **Izin Android** ditambahkan ke `AndroidManifest.xml` saat fiturnya dikerjakan, bukan sekaligus di awal.
+- Package / applicationId: `com.jejakkelana.app` (permanen, jangan diganti)
+- Nama app: `app_name` di `res/values/strings.xml`. Nama project Gradle (`SmartTravel`) dan tema (`Theme.SmartTravel`) hanya internal.
+- minSdk 26 · targetSdk 37 · Java 17 · View Binding · Material 3 · font Inter
+- Desain: Figma "Pemmob" (token warna di `res/values/colors.xml`, gaya di `styles.xml`/`themes.xml`)
 
 ## Setup Pertama (setelah clone)
 
-1. Buka folder `mobile-android/` di Android Studio, lalu tunggu Gradle Sync.
-2. **Firebase:**
-   - Firebase Console → tambah app Android dengan package `com.smarttravel.app`.
-   - Unduh `google-services.json` ke `mobile-android/app/`.
-   - Aktifkan plugin di `app/build.gradle.kts` (hapus `//` di baris `alias(libs.plugins.google.services)`).
-   - Tambahkan SHA-1 debug kalian berdua (`./gradlew signingReport`).
-3. **URL API:** ganti `remoteApiUrl` di `app/build.gradle.kts` dengan domain VPS / URL Render.
+1. Buka folder `mobile-android/` di Android Studio, tunggu Gradle Sync.
+2. **Firebase:** `app/google-services.json` sudah ada (project `jejakkelana-d251e`). Tambahkan SHA-1 debug masing-masing anggota di Firebase Console (`./gradlew signingReport`).
+3. **URL API**
+   - Lokal (USB): tambahkan di `local.properties` → `api.baseUrl.debug=http://localhost:8000/`, jalankan API (`cd api && make dev`), lalu `adb reverse tcp:8000 tcp:8000`.
+   - Produksi: ganti `remoteApiUrl` di `app/build.gradle.kts` (sekarang masih `https://api.example.com/`).
+4. **Firestore Rules:** deploy dulu `firebase/firestore.rules` (lihat `firebase/README.md`), karena app membaca/menulis Firestore langsung.
+5. Build → Run di HP fisik.
 
-## Debug di HP Fisik
+## Layar & Desain
 
-| Mode | Kapan | Cara |
+| Layar | Kelas | Sumber desain |
 |---|---|---|
-| **Server online** (default) | Tes di luar ruangan: GPS, free time, geofence, push | Tidak perlu apa-apa, debug memakai `remoteApiUrl` |
-| **Server lokal lewat USB** | Mengembangkan API di laptop | Lihat di bawah |
+| Sign In / Register / Lengkapi profil | `ui.auth.AuthActivity` | Figma "Login Register" |
+| Home (daftar Event), Buat & Gabung Event | `ui.home.*` | Baru, gaya Figma |
+| Profil & Pengaturan | `ui.settings.SettingsActivity` | Baru |
+| Event Hub + bottom nav Wheel | `ui.event.EventHubActivity`, `ui.common.WheelNavView` | Figma "Bottom Nav / Wheel" |
+| Tab Home (Explore) | `ui.event.explore.ExploreFragment` | Figma "Home – Explore" |
+| Tanya AI | `ui.event.explore.AskAiSheet` | Baru |
+| Detail tempat | `ui.event.explore.PlaceDetailActivity` | Figma "Place Detail – Senso-ji" |
+| Tab Chat + voice + pengumuman | `ui.event.chat.ChatFragment` | Figma "Chat – Voice Message" |
+| Walkie-talkie (live) | `ui.event.chat.PushToTalkActivity` | Figma "Voice – Push to Talk" |
+| Tab Jadwal | `ui.event.schedule.ScheduleFragment` | Figma "Itinerary – Organizer" |
+| Editor itinerary, Mulai free time | `ItineraryEditActivity`, `StartFreeTimeSheet` | Baru |
+| Tab Peta | `ui.event.map.MapFragment` | Figma "Peta Live – Organizer" |
+| Tab Lainnya, Info Event, Anggota | `ui.event.more.*` | Baru |
+| Aktivitas (langkah) | `ui.event.more.activity.TrackerActivity` | Figma "Aktivitas – Langkah" |
+| Album | `ui.event.more.album.AlbumActivity` | Gaya Figma "Polaroid" |
+| Kamera milestone | `ui.event.camera.MilestoneCameraActivity` | Figma "Kamera – Foto Milestone" |
+| Rekap (tab pertama saat arsip), Stories | `ui.event.recap.*` | Figma "Recap – Album", "Recap – Story" |
+| SOS, SOS diterima | `ui.event.sos.*` | Figma "SOS – Tahan…", "SOS – Diterima" |
 
-Server lokal:
-1. Tambahkan di `mobile-android/local.properties` (file pribadi, tidak di-commit):
-   ```properties
-   api.baseUrl.debug=http://localhost:8000/
-   ```
-2. Jalankan API di laptop (`uvicorn ... --port 8000`).
-3. Sambungkan HP (USB atau Wireless debugging), lalu jalankan:
-   ```bash
-   adb reverse tcp:8000 tcp:8000
-   ```
-   Ulangi setiap kali HP dicabut-pasang.
+Aset Figma yang sudah/perlu diekspor: [`design-assets/README.md`](design-assets/README.md).
 
-Build debug mengizinkan HTTP hanya ke `localhost`/`127.0.0.1` (`src/debug/res/xml/network_security_config.xml`). Build release wajib HTTPS.
+## Struktur Kode
 
-> WSL: jalankan `adb` dari Windows (Android Studio). Uvicorn di WSL tetap terjangkau karena WSL2 meneruskan `localhost` Windows ke WSL.
+```
+com.jejakkelana.app
+├── MainActivity, JejakApp     router + deep link jejakkelana://join/{code}; init MapLibre & channel notifikasi
+├── data/
+│   ├── model/                 dokumen Firestore (PRD §10)
+│   ├── remote/                ApiService (Retrofit), Api (helper), ApiError, CloudinaryUploader, dto/Dto
+│   ├── repository/            Fs (referensi Firestore), EventWrites (tulis + notify), UserDirectory (cache nama)
+│   ├── local/                 Room: titik rute tracking
+│   └── Prefs                  pengaturan lokal (share lokasi per Event, shake SOS, …)
+├── media/                     VoiceRecorder, VoicePlayer (ExoPlayer), LiveVoiceManager (Agora), LiveFloor
+├── service/                   LocationShareService, TrackingService, JejakMessagingService (FCM)
+├── sensor/                    ShakeDetector, CompassSensor (step counter di TrackingService)
+├── notification/              Notifier (channel), AlarmScheduler/Receiver, Topics, ActiveScreen
+├── ui/                        layar (tabel di atas) + common/ (WheelNavView, MapKit, Ui, Avatars, …)
+└── util/                      Fmt (waktu/angka), Geo (jarak, polyline), LocationHelper, Files, Gallery, LocaleUtil
+```
 
-**Tips:**
-- Mock location (Developer options → Select mock location app) untuk simulasi berada di Asakusa.
-- Step counter dan kompas hanya bisa dites di HP fisik.
-- Push tidak masuk saat app ditutup? Matikan battery optimization untuk app ini (sering terjadi di Xiaomi/Oppo/Vivo).
+**Pola:** layar Event memakai `EventViewModel` (listener Firestore realtime: Event, anggota, itinerary, free time, check-in, lokasi, SOS). Aksi yang butuh server lewat `ApiClient.get()` + `Api.call(...)`; tulisan langsung (chat, itinerary, check-in, lokasi, foto) lewat `EventWrites`/`Fs` lalu endpoint `notify` (docs/API.md §3).
 
-## Catatan Dependency
+## Sensor & Izin
 
-- Versi library ada di `gradle/libs.versions.toml`. Android Studio akan menandai versi yang punya update; update secukupnya lalu Sync.
-- Agora (live push-to-talk) masih dikomentari di `app/build.gradle.kts`. Aktifkan saat F5b mulai dikerjakan, karena ukurannya cukup besar.
+| Sensor | Fitur | Izin |
+|---|---|---|
+| GPS | Share lokasi, check-in otomatis (50 m), keluar area, tracking, SOS, rute | Lokasi (saat dipakai) |
+| Step counter | Langkah & milestone 5K/10K/20K (fallback: jarak ÷ 0,75 m) | Aktivitas fisik |
+| Kamera | Foto milestone ber-frame, album | Kamera |
+| Mikrofon | Voice message, live push-to-talk | Mikrofon |
+| Rotation vector | Panah kompas ke tujuan | – |
+| Accelerometer | Guncang 3× untuk SOS | – |
+
+Check-in & peringatan keluar area dihitung di `LocationShareService` (foreground service), jadi **tidak butuh izin lokasi background**.
+
+## String & Bahasa
+
+Semua teks di `values/strings.xml` (ID) dan `values-en/strings.xml` (EN), dibuat dari satu sumber. Saat menambah string, tambahkan **keduanya** dengan nama yang sama (lint `HardcodedText` = error).
+
+## Checklist Uji di HP
+
+1. Register (username unik) → Home → Buat Event → kode undangan → HP kedua Gabung (kode / link `jejakkelana://join/KODE`).
+2. Jadwal: tambah itinerary (cari lokasi) → HP kedua menerima pesan sistem + push (item hari ini).
+3. Chat: teks, tahan mic (voice + transkrip), pengumuman (organizer), foto, "Ajak teman" dari detail tempat.
+4. Share lokasi ON di kedua HP → tab Peta. Organizer: Mulai free time (radius 500 m) → banner hitung mundur, "Ingatkan", check-in otomatis saat sampai titik kumpul (atau mock location).
+5. Home/Explore: rekomendasi, Tanya AI, detail tempat (Kata AI, galeri, rute) → Navigasi ke sini (kompas).
+6. Aktivitas: Mulai tracking, jalan → langkah & rute; milestone → kamera frame → album & chat.
+7. SOS: tahan 3 detik / guncang 3× → HP lain notifikasi + layar SOS diterima → Tandai aman.
+8. Live: toggle Live di chat kedua HP → tahan mic → suara terdengar langsung + tersimpan sebagai voice.
+9. Organizer: Lainnya → Akhiri Event → tab pertama jadi Rekap (statistik, stories, cerita AI, bagikan).
+10. Pengaturan: ganti bahasa ke English → UI & notifikasi berbahasa Inggris.
+
+**Tips:** mock location (Developer options) untuk simulasi di destinasi; step counter & kompas hanya di HP fisik; matikan battery optimization (Xiaomi/Oppo/Vivo) kalau push tidak masuk.

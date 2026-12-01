@@ -1,0 +1,10 @@
+# Override untuk development: auto-reload saat kode di api/app berubah.
+services:
+  api:
+    restart: "no"
+    environment:
+      APP_ENV: development
+    volumes:
+      - ../api/app:/app/app:ro
+      - ../api/secrets:/app/secrets:ro
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

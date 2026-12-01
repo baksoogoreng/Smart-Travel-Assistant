@@ -2,8 +2,7 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    // Aktifkan setelah google-services.json ditaruh di app/ (lihat mobile-android/README.md):
-    // alias(libs.plugins.google.services)
+    alias(libs.plugins.google.services)
 }
 
 // URL API: release selalu pakai server online. Debug default ke server online,
@@ -16,13 +15,13 @@ val remoteApiUrl = "https://api.example.com/" // GANTI dengan domain VPS / URL R
 val debugApiUrl: String = localProps.getProperty("api.baseUrl.debug", remoteApiUrl)
 
 android {
-    namespace = "com.smarttravel.app"
+    namespace = "com.jejakkelana.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.smarttravel.app"
+        applicationId = "com.jejakkelana.app"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -111,8 +110,8 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.glide)
 
-    // Live push-to-talk (F5b, stretch goal) — aktifkan saat mulai dikerjakan
-    // implementation(libs.agora.voice)
+    // Live push-to-talk (F5b)
+    implementation(libs.agora.voice)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
