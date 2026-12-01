@@ -246,7 +246,7 @@
     </style>
 
     <!-- Badge kecil membulat (status, tag) -->
-    <style name="Jk.Badge">
+    <style name="Jk.Badge" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:paddingStart">8dp</item>
@@ -267,7 +267,7 @@
         <item name="android:paddingBottom">4dp</item>
     </style>
 
-    <style name="Jk.CameraMode">
+    <style name="Jk.CameraMode" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:paddingStart">14dp</item>
@@ -280,7 +280,7 @@
         <item name="android:letterSpacing">0.08</item>
     </style>
 
-    <style name="Jk.SectionTitle">
+    <style name="Jk.SectionTitle" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textAppearance">@style/TextAppearance.Jk.Section</item>
@@ -306,7 +306,7 @@
         <item name="startIconMinSize">40dp</item>
     </style>
 
-    <style name="Widget.Jk.AuthInput">
+    <style name="Widget.Jk.AuthInput" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textSize">13sp</item>

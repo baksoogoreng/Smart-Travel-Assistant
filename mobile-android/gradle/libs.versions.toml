@@ -69,7 +69,8 @@ retrofit-gson = { group = "com.squareup.retrofit2", name = "converter-gson", ver
 okhttp-logging = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
 maplibre = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
-agora-voice = { group = "io.agora.rtc", name = "voice-sdk", version.ref = "agora" }
+# Hanya modul RTC dasar (voice-sdk menarik 9 modul ekstensi yang tidak dipakai)
+agora-voice = { group = "io.agora.rtc", name = "voice-rtc-basic", version.ref = "agora" }
 
 # Test
 junit = { group = "junit", name = "junit", version.ref = "junit" }
