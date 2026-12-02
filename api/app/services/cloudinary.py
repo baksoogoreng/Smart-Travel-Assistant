@@ -38,7 +38,11 @@ def build_signature(kind: str, uid: str, event_id: str | None, now: datetime) ->
         "folder": folder_for(kind, uid, event_id),
         "timestamp": int(now.timestamp()),
     }
-    return {
+
+    if kind == "voice":
+        params["eager"] = "e_volume:200"
+
+    result = {
         "uploadUrl": f"https://api.cloudinary.com/v1_1/{s.cloudinary_cloud_name}/{resource_type}/upload",
         "cloudName": s.cloudinary_cloud_name,
         "apiKey": s.cloudinary_api_key,
@@ -48,3 +52,8 @@ def build_signature(kind: str, uid: str, event_id: str | None, now: datetime) ->
         "allowedFormats": allowed_formats,
         "signature": sign(params, s.cloudinary_api_secret),
     }
+
+    if kind == "voice":
+        result["eager"] = params["eager"]
+
+    return result
