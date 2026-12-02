@@ -82,9 +82,14 @@ public final class CloudinaryUploader {
                 try {
                     JsonObject json = JsonParser.parseString(text).getAsJsonObject();
                     String url = json.get("secure_url").getAsString();
+// Voice masuk resource type "video" di Cloudinary: volume dikeraskan 2x lewat URL
+                    if (url.contains("/video/upload/")) {
+                        url = url.replace("/upload/", "/upload/e_volume:400/");
+                    }
+                    String finalUrl = url;
                     double duration = json.has("duration") && !json.get("duration").isJsonNull()
                             ? json.get("duration").getAsDouble() : 0;
-                    main.post(() -> listener.onUploaded(url, duration));
+                    main.post(() -> listener.onUploaded(finalUrl, duration));
                 } catch (Exception e) {
                     main.post(() -> listener.onFailed(new ApiError(response.code(), "UPLOAD_FAILED", text)));
                 }
