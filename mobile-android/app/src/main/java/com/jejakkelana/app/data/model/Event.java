@@ -23,6 +23,8 @@ public class Event {
     public Timestamp endAt;
     public String inviteCode;
     public String organizerId;
+    /** Tujuan tombol "Ke lokasi organizer" yang diatur organizer utama; null = organizer utama. */
+    public String navOrganizerId;
     public boolean endedEarly;
     public String pinnedAnnouncementId;
 
@@ -34,6 +36,12 @@ public class Event {
         if (startAt != null && now.isBefore(startAt.toDate().toInstant())) return UPCOMING;
         if (endAt != null && now.isBefore(endAt.toDate().toInstant())) return ONGOING;
         return ARCHIVED;
+    }
+
+    /** Organizer yang dituju anggota saat "Ke lokasi organizer". */
+    @Exclude
+    public String navTargetId() {
+        return navOrganizerId != null ? navOrganizerId : organizerId;
     }
 
     @Exclude

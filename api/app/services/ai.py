@@ -69,7 +69,9 @@ class _AiTranscript(BaseModel):
 
 SYSTEM_GUIDE = (
     "You are a friendly local travel guide inside a group-travel app. "
-    "Be concise, practical, and honest. Never invent places."
+    "Be concise, practical, and honest. Never invent places. "
+    "Write plain text only: no markdown, no emoji, no decorative Unicode letters. "
+    "Write every name in Latin script; romanize local names (e.g. Senso-ji, not 浅草寺)."
 )
 
 

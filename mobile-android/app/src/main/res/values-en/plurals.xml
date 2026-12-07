@@ -24,4 +24,20 @@
         <item quantity="one">SOS sent to %1$d Event</item>
         <item quantity="other">SOS sent to %1$d Events</item>
     </plurals>
+    <plurals name="info_dates_confirm">
+        <item quantity="one">%1$d itinerary item will fall outside the new dates. It turns red in the schedule and must be deleted.</item>
+        <item quantity="other">%1$d itinerary items will fall outside the new dates. They turn red in the schedule and must be deleted.</item>
+    </plurals>
+    <plurals name="info_dates_cleanup">
+        <item quantity="one">%1$d itinerary item is now outside the Event dates. Open the schedule to delete it.</item>
+        <item quantity="other">%1$d itinerary items are now outside the Event dates. Open the schedule to delete them.</item>
+    </plurals>
+    <plurals name="schedule_out_of_range_title">
+        <item quantity="one">%1$d item outside the Event dates</item>
+        <item quantity="other">%1$d items outside the Event dates</item>
+    </plurals>
+    <plurals name="schedule_out_of_range_confirm">
+        <item quantity="one">Delete %1$d item outside the Event dates?</item>
+        <item quantity="other">Delete %1$d items outside the Event dates?</item>
+    </plurals>
 </resources>

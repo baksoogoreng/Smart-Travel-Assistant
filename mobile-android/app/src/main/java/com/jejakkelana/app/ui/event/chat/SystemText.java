@@ -27,6 +27,14 @@ public final class SystemText {
                 return c.getString(R.string.sys_member_removed, m.param("name"));
             case "event_extended":
                 return c.getString(R.string.sys_event_extended, date(c, m.param("endDate")));
+            case "event_dates_changed":
+                return c.getString(R.string.sys_event_dates_changed, dateRange(c, m.param("startDate"), m.param("endDate")));
+            case "organizer_added":
+                return c.getString(R.string.sys_organizer_added, m.param("name"));
+            case "organizer_removed":
+                return c.getString(R.string.sys_organizer_removed, m.param("name"));
+            case "nav_organizer_changed":
+                return c.getString(R.string.sys_nav_organizer_changed, m.param("name"));
             case "event_ended":
                 return c.getString(R.string.sys_event_ended);
             case "freetime_started": {
@@ -58,6 +66,14 @@ public final class SystemText {
     private static String time(Context c, Message m, ZoneId zone) {
         Instant t = Fmt.parseInstant(m.param("startTime"));
         return t == null ? "" : Fmt.time(c, t, zone);
+    }
+
+    private static String dateRange(Context c, String from, String to) {
+        try {
+            return Fmt.dateRange(c, LocalDate.parse(from), LocalDate.parse(to));
+        } catch (Exception e) {
+            return from + " – " + to;
+        }
     }
 
     private static String date(Context c, String iso) {

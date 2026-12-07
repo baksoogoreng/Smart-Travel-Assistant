@@ -78,6 +78,18 @@
         <activity
             android:name=".ui.event.schedule.ItineraryEditActivity"
             android:windowSoftInputMode="adjustResize" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+        <activity
+            android:name=".ui.common.LocationPickerActivity"
+            android:windowSoftInputMode="adjustPan" />
         <activity android:name=".ui.event.more.EventInfoActivity" />
         <activity android:name=".ui.event.more.activity.TrackerActivity" />
         <activity android:name=".ui.event.more.members.MembersActivity" />

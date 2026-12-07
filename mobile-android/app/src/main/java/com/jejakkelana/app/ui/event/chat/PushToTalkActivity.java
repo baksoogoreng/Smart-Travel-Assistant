@@ -19,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.firestore.ListenerRegistration;
 import com.jejakkelana.app.R;
+import com.jejakkelana.app.data.Prefs;
 import com.jejakkelana.app.data.model.Member;
 import com.jejakkelana.app.data.remote.ApiError;
 import com.jejakkelana.app.data.remote.CloudinaryUploader;
@@ -289,6 +290,8 @@ public class PushToTalkActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (floorReg != null) floorReg.remove();
+        // Koneksi live hanya dipertahankan kalau toggle "Dengar Live" di chat menyala.
+        if (isFinishing() && !Prefs.liveListen(this, eventId)) LiveVoiceManager.get(this).leave();
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }

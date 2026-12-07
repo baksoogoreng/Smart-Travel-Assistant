@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -32,10 +33,31 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
 
     private final List<ItineraryItem> items = new ArrayList<>();
     private final OnClick onClick;
+    @Nullable
+    private OnClick onLongClick;
     private ZoneId zone = ZoneId.systemDefault();
+    /** Organizer: tampilkan ikon ubah. */
+    private boolean editable;
+    /** Daftar item di luar tanggal Event: semua merah + label "Di luar tanggal". */
+    private boolean outOfRange;
 
     public ItineraryAdapter(OnClick onClick) {
         this.onClick = onClick;
+    }
+
+    public ItineraryAdapter outOfRange() {
+        outOfRange = true;
+        return this;
+    }
+
+    public void setOnLongClick(@Nullable OnClick l) {
+        onLongClick = l;
+    }
+
+    public void setEditable(boolean on) {
+        if (editable == on) return;
+        editable = on;
+        notifyDataSetChanged();
     }
 
     public void submit(List<ItineraryItem> list, ZoneId zone) {
@@ -56,20 +78,28 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
         ItineraryItem it = items.get(position);
         Context c = h.b.getRoot().getContext();
         Instant now = Instant.now();
-        boolean isNow = it.isNow(now), done = it.isDone(now) && !isNow, updated = it.recentlyUpdated(now);
+        boolean isNow = !outOfRange && it.isNow(now), done = !outOfRange && it.isDone(now) && !isNow;
+        boolean updated = !outOfRange && it.recentlyUpdated(now);
         boolean next = !isNow && !done && isFirstUpcoming(position, now);
 
         h.b.number.setText(String.valueOf(position + 1));
         h.b.number.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(c,
-                isNow ? R.color.jk_primary : done ? R.color.jk_lime_dark : R.color.jk_teal_mid)));
+                outOfRange ? R.color.jk_red : isNow ? R.color.jk_primary : done ? R.color.jk_lime_dark : R.color.jk_teal_mid)));
         h.b.rail.setVisibility(position == items.size() - 1 ? View.INVISIBLE : View.VISIBLE);
-        h.b.time.setText(Fmt.timeRange(c, it.start(), it.end(), zone));
+        String time = Fmt.timeRange(c, it.start(), it.end(), zone);
+        // di luar tanggal: tampilkan tanggalnya juga supaya jelas hari mana yang hilang
+        h.b.time.setText(outOfRange && it.start() != null
+                ? c.getString(R.string.fmt_comma_join, Fmt.dateWithDay(c, it.start().atZone(zone).toLocalDate()), time) : time);
         h.b.title.setText(it.title);
         h.b.notes.setText(it.notes);
         Ui.show(h.b.notes, it.notes != null && !it.notes.isEmpty());
 
         int statusText = 0, bg = R.color.jk_chip_muted, fg = R.color.jk_text_secondary;
-        if (isNow) {
+        if (outOfRange) {
+            statusText = R.string.itin_status_out_of_range;
+            bg = R.color.jk_red;
+            fg = R.color.white;
+        } else if (isNow) {
             statusText = R.string.itin_status_now;
             bg = R.color.jk_primary;
             fg = R.color.white;
@@ -90,7 +120,8 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
             h.b.status.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(c, bg)));
             h.b.status.setTextColor(ContextCompat.getColor(c, fg));
         }
-        h.b.card.setBackgroundResource(isNow ? R.drawable.bg_card_highlight : R.drawable.bg_card);
+        h.b.card.setBackgroundResource(outOfRange ? R.drawable.bg_card_danger : isNow ? R.drawable.bg_card_highlight : R.drawable.bg_card);
+        Ui.show(h.b.editIcon, editable);
 
         Ui.show(h.b.meeting, it.isMeetingPoint);
         if (it.isMeetingPoint) {
@@ -110,6 +141,10 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
         h.b.thumbIcon.setImageResource(Category.icon(it.category));
         h.b.getRoot().setAlpha(done ? 0.85f : 1f);
         h.b.card.setOnClickListener(v -> onClick.onItem(it));
+        h.b.card.setOnLongClickListener(onLongClick == null ? null : v -> {
+            onLongClick.onItem(it);
+            return true;
+        });
     }
 
     private boolean isFirstUpcoming(int position, Instant now) {
@@ -117,7 +152,7 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
             ItineraryItem prev = items.get(i);
             if (!prev.isDone(now) && !prev.isNow(now)) return false;
         }
-        return items.get(position).start() != null && items.get(position).start().isAfter(now);
+        return !outOfRange && items.get(position).start() != null && items.get(position).start().isAfter(now);
     }
 
     @Override

@@ -154,6 +154,7 @@ def event_out(event: dict, now: datetime, role: str | None) -> dict:
         "endAt": as_utc(event.get("endAt")),
         "inviteCode": event.get("inviteCode"),
         "organizerId": event.get("organizerId"),
+        "navOrganizerId": event.get("navOrganizerId"),
         "endedEarly": bool(event.get("endedEarly", False)),
         "status": status_of(event, now),
         "role": role,

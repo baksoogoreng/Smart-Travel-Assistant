@@ -149,3 +149,34 @@ def test_remind_not_returned(client, db, push, make_event):
     assert push.sent[-1]["data"] == {"type": "freetime", "action": "remind", "sessionId": sid, "eventId": eid}
     again = client.post(f"/events/{eid}/freetime/{sid}/remind", headers=auth("rani"))
     assert again.status_code == 429
+
+
+def test_meeting_point_photo_and_note(client, db, push, make_event):
+    eid = make_event(members=("dimas",))["id"]
+    photo = "https://res.cloudinary.com/demo/image/upload/v1/kaminarimon.jpg"
+    body = {"durationMinutes": 60, "meetingPoint": {"name": "Kaminarimon", "lat": 35.711, "lng": 139.796},
+            "meetingPhotoUrl": photo, "meetingNote": "  Depan lampion merah  "}
+    s = client.post(f"/events/{eid}/freetime", json=body, headers=auth("rani")).json()
+    assert s["meetingPhotoUrl"] == photo and s["meetingNote"] == "Depan lampion merah"
+    session = db.docs(f"events/{eid}/freeTimeSessions")[s["id"]]
+    first = db.docs(f"events/{eid}/messages")[session["meetingMessageId"]]
+    assert first["type"] == "photo" and first["meetingPoint"] and first["imageUrl"] == photo
+    assert first["text"] == "Depan lampion merah"
+
+    url = f"/events/{eid}/freetime/{s['id']}/meeting"
+    assert client.put(url, json={"note": "x"}, headers=auth("dimas")).status_code == 403
+    assert client.put(url, json={"photoUrl": "https://evil.example/x.jpg"}, headers=auth("rani")).status_code == 422
+
+    # hapus foto, catatan tetap: pesan lama dihapus, pesan teks baru dikirim
+    res = client.put(url, json={"note": "Depan lampion merah"}, headers=auth("rani"))
+    assert res.status_code == 200 and res.json()["meetingPhotoUrl"] is None
+    msgs = db.docs(f"events/{eid}/messages")
+    assert msgs[session["meetingMessageId"]]["deleted"] is True
+    new_id = db.docs(f"events/{eid}/freeTimeSessions")[s["id"]]["meetingMessageId"]
+    assert msgs[new_id]["type"] == "text" and push.sent[-1]["data"]["messageId"] == new_id
+
+    # hapus semua: tidak ada pesan baru
+    res = client.put(url, json={}, headers=auth("rani"))
+    assert res.json()["meetingNote"] is None
+    assert db.docs(f"events/{eid}/freeTimeSessions")[s["id"]]["meetingMessageId"] is None
+    assert db.docs(f"events/{eid}/messages")[new_id]["deleted"] is True

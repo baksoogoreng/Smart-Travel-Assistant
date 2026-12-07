@@ -11,6 +11,8 @@ import java.io.File;
 public class VoiceRecorder {
 
     public static final int MAX_MS = 60_000;
+    /** Rekaman lebih pendek dari ini dibuang (tap tidak sengaja). */
+    public static final int MIN_MS = 700;
 
     private final Context context;
     private MediaRecorder recorder;
@@ -55,7 +57,7 @@ public class VoiceRecorder {
             elapsed = 0; // stop() gagal kalau rekaman terlalu pendek
         }
         release();
-        if (elapsed < 700 && file != null) {
+        if (elapsed < MIN_MS && file != null) {
             //noinspection ResultOfMethodCallIgnored
             file.delete();
             return null;

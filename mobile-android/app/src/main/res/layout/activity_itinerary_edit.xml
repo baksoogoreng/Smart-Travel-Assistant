@@ -112,6 +112,16 @@
                 android:orientation="vertical"
                 android:visibility="gone" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/pickOnMap"
+                style="@style/Widget.Jk.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/itin_pick_on_map"
+                app:icon="@drawable/ic_map"
+                app:iconSize="16dp"
+                app:iconTint="@color/jk_primary" />
+
             <TextView
                 android:id="@+id/placeChosen"
                 android:layout_width="wrap_content"

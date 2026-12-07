@@ -24,4 +24,20 @@
         <item quantity="one">SOS terkirim ke %1$d Event</item>
         <item quantity="other">SOS terkirim ke %1$d Event</item>
     </plurals>
+    <plurals name="info_dates_confirm">
+        <item quantity="one">%1$d item itinerary akan berada di luar tanggal baru. Item itu ditandai merah di Jadwal dan harus dihapus.</item>
+        <item quantity="other">%1$d item itinerary akan berada di luar tanggal baru. Item itu ditandai merah di Jadwal dan harus dihapus.</item>
+    </plurals>
+    <plurals name="info_dates_cleanup">
+        <item quantity="one">%1$d item itinerary sekarang di luar tanggal Event. Buka Jadwal untuk menghapusnya.</item>
+        <item quantity="other">%1$d item itinerary sekarang di luar tanggal Event. Buka Jadwal untuk menghapusnya.</item>
+    </plurals>
+    <plurals name="schedule_out_of_range_title">
+        <item quantity="one">%1$d item di luar tanggal Event</item>
+        <item quantity="other">%1$d item di luar tanggal Event</item>
+    </plurals>
+    <plurals name="schedule_out_of_range_confirm">
+        <item quantity="one">Hapus %1$d item yang di luar tanggal Event?</item>
+        <item quantity="other">Hapus %1$d item yang di luar tanggal Event?</item>
+    </plurals>
 </resources>

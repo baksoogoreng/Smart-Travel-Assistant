@@ -139,6 +139,49 @@ def extend_event(db, push: PushSender, user: CurrentUser, event_id: str, end_dat
     return ev.get_event(db, event_id)
 
 
+def _out_of_range_items(db, event_id: str, start_at: datetime, end_at: datetime) -> int:
+    count = 0
+    for item in ev.event_ref(db, event_id).collection("itinerary").stream():
+        start = ev.as_utc((item.to_dict() or {}).get("startTime"))
+        if start is not None and not (start_at <= start <= end_at):
+            count += 1
+    return count
+
+
+def change_dates(db, push: PushSender, user: CurrentUser, event_id: str, start_date: str, end_date: str,
+                 now: datetime) -> tuple[dict, int]:
+    """Organizer mengubah tanggal Event (maju atau mundur).
+
+    Item itinerary yang jatuh di luar tanggal baru tidak dihapus server: app menandainya merah dan
+    organizer wajib menghapusnya. Return (event, jumlah item di luar tanggal).
+    """
+    event, _ = ev.require_organizer(db, event_id, user.uid)
+    ev.require_not_archived(event, now)
+    tz = ev.parse_timezone(event["timezone"])
+    start = ev.parse_date(start_date, "startDate")
+    end = ev.parse_date(end_date, "endDate")
+    if end < start:
+        raise unprocessable("INVALID_DATE_RANGE", "Tanggal selesai tidak boleh sebelum tanggal mulai.")
+    if (end - start).days + 1 > MAX_EVENT_DAYS:
+        raise unprocessable("EVENT_TOO_LONG", f"Durasi Event maksimal {MAX_EVENT_DAYS} hari.")
+    start_at, end_at = ev.start_of_day(start, tz), ev.end_of_day(end, tz)
+    old_start, old_end = ev.as_utc(event["startAt"]), ev.as_utc(event["endAt"])
+    if ev.status_of(event, now) == ev.ONGOING and start_at != old_start:
+        raise conflict("START_LOCKED", "Event sudah berjalan, tanggal mulai tidak bisa diubah.")
+    if end_at <= now:
+        raise unprocessable("INVALID_END_DATE", "Tanggal selesai sudah lewat. Untuk menyelesaikan Event sekarang, pakai Akhiri Event.")
+    if start_at == old_start and end_at == old_end:
+        return event, _out_of_range_items(db, event_id, start_at, end_at)
+
+    batch = db.batch()
+    batch.update(ev.event_ref(db, event_id), {"startAt": start_at, "endAt": end_at})
+    msg_id = ev.add_system_message(batch, db, event_id, user.uid, "event_dates_changed",
+                                   {"startDate": start_date, "endDate": end_date})
+    batch.commit()
+    push.send_to_event(event_id, {"type": "event", "change": "dates", "messageId": msg_id})
+    return ev.get_event(db, event_id), _out_of_range_items(db, event_id, start_at, end_at)
+
+
 def end_event(db, push: PushSender, user: CurrentUser, event_id: str, now: datetime) -> dict:
     event, _ = ev.require_organizer(db, event_id, user.uid)
     ev.require_not_archived(event, now)
@@ -173,25 +216,95 @@ def delete_event(db, push: PushSender, user: CurrentUser, event_id: str) -> None
 
 # ---------- anggota ----------
 
+def _require_main_organizer(db, event_id: str, uid: str, now: datetime) -> dict:
+    event, _ = ev.require_organizer(db, event_id, uid)
+    ev.require_not_archived(event, now)
+    if event.get("organizerId") != uid:
+        raise forbidden("MAIN_ORGANIZER_ONLY", "Hanya organizer utama yang bisa melakukan ini.")
+    return event
+
+
+def set_member_role(db, push: PushSender, user: CurrentUser, event_id: str, target_uid: str, role: str,
+                    now: datetime) -> dict:
+    """Organizer utama menjadikan anggota organizer (co-organizer) atau mengembalikannya jadi member.
+
+    Navigasi "Ke lokasi organizer" tidak ikut berubah: tetap ke organizer utama, kecuali organizer utama
+    mengarahkannya sendiri lewat `set_nav_organizer`.
+    """
+    event = _require_main_organizer(db, event_id, user.uid, now)
+    if target_uid == user.uid:
+        raise unprocessable("INVALID_TARGET", "Organizer utama tidak bisa mengubah perannya sendiri.")
+    membership = ev.get_membership(db, event_id, target_uid)
+    if membership is None:
+        raise not_found("MEMBER_NOT_FOUND", "Anggota tidak ditemukan.")
+    if membership.get("role") == role:
+        return event
+
+    name = ev.display_name(db, target_uid)
+    batch = db.batch()
+    batch.update(ev.member_ref(db, event_id, target_uid), {"role": role})
+    if role == ev.MEMBER and event.get("navOrganizerId") == target_uid:
+        batch.update(ev.event_ref(db, event_id), {"navOrganizerId": None})  # navigasi kembali ke organizer utama
+    code = "organizer_added" if role == ev.ORGANIZER else "organizer_removed"
+    msg_id = ev.add_system_message(batch, db, event_id, user.uid, code, {"name": name})
+    batch.commit()
+    push.send_to_event(event_id, {"type": "event", "change": "organizer", "messageId": msg_id})
+    return ev.get_event(db, event_id)
+
+
+def set_nav_organizer(db, push: PushSender, user: CurrentUser, event_id: str, target_uid: str | None,
+                      now: datetime) -> dict:
+    """Organizer utama mengarahkan tombol "Ke lokasi organizer" anggota ke organizer lain (yang di lokasi).
+
+    `target_uid` None atau uid organizer utama = kembali ke organizer utama.
+    """
+    event = _require_main_organizer(db, event_id, user.uid, now)
+    if target_uid == event.get("organizerId"):
+        target_uid = None
+    if target_uid is not None:
+        membership = ev.get_membership(db, event_id, target_uid)
+        if membership is None:
+            raise not_found("MEMBER_NOT_FOUND", "Anggota tidak ditemukan.")
+        if membership.get("role") != ev.ORGANIZER:
+            raise unprocessable("NOT_AN_ORGANIZER", "Jadikan anggota ini organizer dulu.")
+    if event.get("navOrganizerId") == target_uid:
+        return event
+
+    name = ev.display_name(db, target_uid or event["organizerId"])
+    batch = db.batch()
+    batch.update(ev.event_ref(db, event_id), {"navOrganizerId": target_uid})
+    msg_id = ev.add_system_message(batch, db, event_id, user.uid, "nav_organizer_changed", {"name": name})
+    batch.commit()
+    push.send_to_event(event_id, {"type": "event", "change": "nav_organizer", "messageId": msg_id})
+    return ev.get_event(db, event_id)
+
+
 def remove_member(db, user: CurrentUser, event_id: str, member_id: str, now: datetime) -> None:
     event, membership = ev.require_member(db, event_id, user.uid)
     ev.require_not_archived(event, now)
 
     if member_id == user.uid:
-        if membership.get("role") == ev.ORGANIZER:
-            raise conflict("ORGANIZER_CANNOT_LEAVE", "Organizer tidak bisa keluar. Akhiri atau hapus Event.")
+        if user.uid == event.get("organizerId"):
+            raise conflict("ORGANIZER_CANNOT_LEAVE", "Organizer utama tidak bisa keluar. Akhiri atau hapus Event.")
         code = "member_left"
     else:
         if membership.get("role") != ev.ORGANIZER:
             raise forbidden("ORGANIZER_ONLY", "Hanya organizer yang bisa mengeluarkan anggota.")
-        if ev.get_membership(db, event_id, member_id) is None:
+        target = ev.get_membership(db, event_id, member_id)
+        if target is None:
             raise not_found("MEMBER_NOT_FOUND", "Anggota tidak ditemukan.")
+        if member_id == event.get("organizerId"):
+            raise forbidden("MAIN_ORGANIZER_ONLY", "Organizer utama tidak bisa dikeluarkan.")
+        if target.get("role") == ev.ORGANIZER and event.get("organizerId") != user.uid:
+            raise forbidden("MAIN_ORGANIZER_ONLY", "Hanya organizer utama yang bisa mengeluarkan organizer lain.")
         code = "member_removed"
 
     name = ev.display_name(db, member_id)
     ref = ev.event_ref(db, event_id)
     batch = db.batch()
     batch.delete(ev.member_ref(db, event_id, member_id))
+    if event.get("navOrganizerId") == member_id:
+        batch.update(ev.event_ref(db, event_id), {"navOrganizerId": None})
     batch.delete(ref.collection("locations").document(member_id))
     batch.set(ev.private_profile_ref(db, member_id), {"eventIds": ArrayRemove([event_id])}, merge=True)
     ev.add_system_message(batch, db, event_id, user.uid, code, {"name": name})

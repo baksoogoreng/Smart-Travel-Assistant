@@ -4,6 +4,8 @@ from app.core import clock
 from app.core.auth import CurrentUser, get_current_user
 from app.core.deps import get_db, get_gemini, get_push
 from app.schemas import (
+    ChangeDatesIn,
+    ChangeDatesOut,
     CreateEventIn,
     EventOut,
     ExtendEventIn,
@@ -12,6 +14,9 @@ from app.schemas import (
     JoinEventOut,
     Lang,
     LeaderboardOut,
+    MeetingInfoIn,
+    MemberRoleIn,
+    NavOrganizerIn,
     RecapOut,
     RemindOut,
     StartFreeTimeIn,
@@ -46,6 +51,39 @@ def extend_event(
     """Organizer memperpanjang Event (hanya selama belum arsip)."""
     now = clock.now()
     event = lifecycle.extend_event(db, push, user, event_id, body.endDate, now)
+    return ev.event_out(event, now, ev.ORGANIZER)
+
+
+@router.put("/{event_id}/dates", response_model=ChangeDatesOut)
+def change_dates(
+    event_id: str, body: ChangeDatesIn, user: CurrentUser = Depends(get_current_user),
+    db=Depends(get_db), push=Depends(get_push),
+):
+    """Organizer mengubah tanggal Event. Respons menyebut jumlah item itinerary yang jadi di luar tanggal."""
+    now = clock.now()
+    event, out_of_range = lifecycle.change_dates(db, push, user, event_id, body.startDate, body.endDate, now)
+    return {**ev.event_out(event, now, ev.ORGANIZER), "outOfRangeItems": out_of_range}
+
+
+@router.put("/{event_id}/members/{member_id}/role", response_model=EventOut)
+def set_member_role(
+    event_id: str, member_id: str, body: MemberRoleIn, user: CurrentUser = Depends(get_current_user),
+    db=Depends(get_db), push=Depends(get_push),
+):
+    """Organizer utama menjadikan anggota organizer (co-organizer) atau kembali jadi member."""
+    now = clock.now()
+    event = lifecycle.set_member_role(db, push, user, event_id, member_id, body.role, now)
+    return ev.event_out(event, now, ev.ORGANIZER)
+
+
+@router.put("/{event_id}/nav-organizer", response_model=EventOut)
+def set_nav_organizer(
+    event_id: str, body: NavOrganizerIn, user: CurrentUser = Depends(get_current_user),
+    db=Depends(get_db), push=Depends(get_push),
+):
+    """Organizer utama mengarahkan navigasi "Ke lokasi organizer" anggota ke organizer lain."""
+    now = clock.now()
+    event = lifecycle.set_nav_organizer(db, push, user, event_id, body.uid, now)
     return ev.event_out(event, now, ev.ORGANIZER)
 
 
@@ -87,6 +125,15 @@ def end_free_time(
 ):
     """Organizer mengakhiri sesi free time. Respons berisi jumlah yang sudah kembali."""
     return coordination.end_free_time(db, push, user, event_id, session_id, clock.now())
+
+
+@router.put("/{event_id}/freetime/{session_id}/meeting", response_model=FreeTimeOut)
+def update_meeting_info(
+    event_id: str, session_id: str, body: MeetingInfoIn, user: CurrentUser = Depends(get_current_user),
+    db=Depends(get_db), push=Depends(get_push),
+):
+    """Organizer menambah/mengganti/menghapus foto & catatan titik kumpul (dikirim ke chat + di-pin)."""
+    return coordination.update_meeting_info(db, push, user, event_id, session_id, body, clock.now())
 
 
 @router.post("/{event_id}/freetime/{session_id}/remind", response_model=RemindOut)

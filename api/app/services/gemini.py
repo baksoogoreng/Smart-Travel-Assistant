@@ -1,7 +1,9 @@
 """Pembungkus Gemini API dengan structured output (JSON sesuai schema Pydantic)."""
 
 import logging
+import re
 import threading
+import unicodedata
 from typing import TypeVar
 
 from google import genai
@@ -19,6 +21,34 @@ LANG_NAMES = {"id": "Bahasa Indonesia", "en": "English"}
 
 def language_name(lang: str) -> str:
     return LANG_NAMES.get(lang, "Bahasa Indonesia")
+
+
+# Teks AI tampil di app dengan font Inter. Karakter yang tidak ada di Inter (huruf "tebal" Unicode
+# seperti 𝐒𝐞𝐧𝐬𝐨, emoji) membuat Android memakai font cadangan, jadi teks AI terlihat beda font.
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\U00002600-\U000027BF\U0001F1E6-\U0001F1FF\uFE0F\u200D\u20E3]")
+_MD_EMPHASIS = re.compile(r"(\*\*|__|\*|`)")
+_MD_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+", re.MULTILINE)
+_SPACES = re.compile(r"[ \t]{2,}")
+
+
+def clean_text(text: str) -> str:
+    """Bersihkan teks AI jadi teks biasa: tanpa markdown, emoji, dan huruf bergaya Unicode."""
+    t = unicodedata.normalize("NFKC", text)  # 𝐒𝐞𝐧𝐬𝐨 → Senso, ｆｕｌｌ → full
+    t = _EMOJI.sub("", t)
+    t = _MD_HEADING.sub("", t)
+    t = _MD_EMPHASIS.sub("", t)
+    return _SPACES.sub(" ", t).strip()
+
+
+def _clean(value):
+    if isinstance(value, str):
+        return clean_text(value)
+    if isinstance(value, list):
+        return [_clean(v) for v in value]
+    if isinstance(value, BaseModel):
+        for name in type(value).model_fields:
+            setattr(value, name, _clean(getattr(value, name)))
+    return value
 
 
 class GeminiService:
@@ -84,9 +114,9 @@ class GeminiService:
 
         parsed = res.parsed
         if isinstance(parsed, schema):
-            return parsed
+            return _clean(parsed)
         try:
-            return schema.model_validate_json(res.text or "")
+            return _clean(schema.model_validate_json(res.text or ""))
         except ValidationError:
             log.warning("Respons Gemini tidak sesuai schema: %r", (res.text or "")[:300])
             raise bad_gateway("AI_BAD_RESPONSE", "Respons AI tidak bisa dibaca. Coba lagi.") from None

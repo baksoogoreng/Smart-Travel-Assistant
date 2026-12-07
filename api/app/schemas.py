@@ -57,6 +57,7 @@ class EventOut(BaseModel):
     endAt: datetime
     inviteCode: str
     organizerId: str
+    navOrganizerId: str | None = None
     endedEarly: bool
     status: Literal["upcoming", "ongoing", "archived"]
     role: Literal["organizer", "member"] | None = None
@@ -83,7 +84,27 @@ class ExtendEventIn(BaseModel):
     endDate: str = Field(description="Tanggal selesai baru YYYY-MM-DD, harus lebih lambat dari sebelumnya")
 
 
+class ChangeDatesIn(BaseModel):
+    startDate: str = Field(description="Tanggal mulai YYYY-MM-DD (tidak bisa diubah kalau Event sudah berjalan)")
+    endDate: str = Field(description="Tanggal selesai YYYY-MM-DD (boleh lebih awal atau lebih lambat, asal belum lewat)")
+
+
+class ChangeDatesOut(EventOut):
+    outOfRangeItems: int = Field(description="Jumlah item itinerary yang sekarang di luar tanggal Event dan harus dihapus")
+
+
+class MemberRoleIn(BaseModel):
+    role: Literal["organizer", "member"]
+
+
+class NavOrganizerIn(BaseModel):
+    uid: str | None = Field(default=None, description="Organizer tujuan tombol \"Ke lokasi organizer\"; null = organizer utama")
+
+
 # ---------- free time ----------
+
+CLOUDINARY_URL = r"^https://res\.cloudinary\.com/.+"
+
 
 class MeetingPointIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -96,6 +117,14 @@ class StartFreeTimeIn(BaseModel):
     itineraryItemId: str | None = Field(default=None, description="Pakai lokasi item itinerary sebagai meeting point")
     meetingPoint: MeetingPointIn | None = Field(default=None, description="Atau tentukan meeting point manual")
     radiusM: int | None = Field(default=None, ge=100, le=20000, description="Radius area eksplorasi (opsional)")
+    meetingPhotoUrl: str | None = Field(default=None, pattern=CLOUDINARY_URL, description="Foto titik kumpul (Cloudinary)")
+    meetingNote: str | None = Field(default=None, max_length=300, description="Catatan titik kumpul, misal 'depan lampion merah'")
+
+
+class MeetingInfoIn(BaseModel):
+    """Ganti foto & catatan titik kumpul sesi aktif. Kirim null untuk menghapus."""
+    photoUrl: str | None = Field(default=None, pattern=CLOUDINARY_URL)
+    note: str | None = Field(default=None, max_length=300)
 
 
 class FreeTimeOut(BaseModel):
@@ -107,6 +136,8 @@ class FreeTimeOut(BaseModel):
     meetingLat: float
     meetingLng: float
     radiusM: int | None
+    meetingPhotoUrl: str | None = None
+    meetingNote: str | None = None
     active: bool
     returnedCount: int | None = None
     memberCount: int | None = None

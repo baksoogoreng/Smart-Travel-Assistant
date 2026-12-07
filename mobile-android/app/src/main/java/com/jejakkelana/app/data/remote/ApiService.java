@@ -39,6 +39,15 @@ public interface ApiService {
     @POST("events/{id}/extend")
     Call<Dto.EventOut> extendEvent(@Path("id") String eventId, @Body Dto.ExtendEventIn body);
 
+    @PUT("events/{id}/dates")
+    Call<Dto.ChangeDatesOut> changeDates(@Path("id") String eventId, @Body Dto.ChangeDatesIn body);
+
+    @PUT("events/{id}/members/{uid}/role")
+    Call<Dto.EventOut> setMemberRole(@Path("id") String eventId, @Path("uid") String uid, @Body Dto.MemberRoleIn body);
+
+    @PUT("events/{id}/nav-organizer")
+    Call<Dto.EventOut> setNavOrganizer(@Path("id") String eventId, @Body Dto.NavOrganizerIn body);
+
     @POST("events/{id}/end")
     Call<Dto.EventOut> endEvent(@Path("id") String eventId);
 
@@ -50,6 +59,10 @@ public interface ApiService {
 
     @POST("events/{id}/freetime")
     Call<Dto.FreeTimeOut> startFreeTime(@Path("id") String eventId, @Body Dto.StartFreeTimeIn body);
+
+    @PUT("events/{id}/freetime/{sid}/meeting")
+    Call<Dto.FreeTimeOut> updateMeetingInfo(@Path("id") String eventId, @Path("sid") String sessionId,
+                                            @Body Dto.MeetingInfoIn body);
 
     @POST("events/{id}/freetime/{sid}/end")
     Call<Dto.FreeTimeOut> endFreeTime(@Path("id") String eventId, @Path("sid") String sessionId);

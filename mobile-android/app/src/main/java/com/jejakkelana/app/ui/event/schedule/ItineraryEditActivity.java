@@ -12,6 +12,8 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -33,6 +35,7 @@ import com.jejakkelana.app.data.remote.dto.Dto;
 import com.jejakkelana.app.data.repository.Fs;
 import com.jejakkelana.app.databinding.ActivityItineraryEditBinding;
 import com.jejakkelana.app.ui.common.Category;
+import com.jejakkelana.app.ui.common.LocationPickerActivity;
 import com.jejakkelana.app.ui.common.PageHeader;
 import com.jejakkelana.app.ui.common.Ui;
 import com.jejakkelana.app.util.Fmt;
@@ -75,6 +78,20 @@ public class ItineraryEditActivity extends AppCompatActivity {
     private Runnable pendingSearch;
     private boolean suppressSearch;
 
+    private final ActivityResultLauncher<Intent> picker =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> {
+                double[] ll = r.getResultCode() == RESULT_OK ? LocationPickerActivity.latLng(r.getData()) : null;
+                if (ll == null) return;
+                lat = ll[0];
+                lng = ll[1];
+                placeName = r.getData().getStringExtra(LocationPickerActivity.EXTRA_NAME);
+                suppressSearch = true;
+                b.place.setText(placeName);
+                suppressSearch = false;
+                Ui.show(b.suggestions, false);
+                showChosenPlace();
+            });
+
     public static Intent intent(Context c, String eventId, @Nullable String itemId, @Nullable LocalDate day) {
         Intent i = new Intent(c, ItineraryEditActivity.class).putExtra(EXTRA_EVENT, eventId).putExtra(EXTRA_ITEM, itemId);
         if (day != null) i.putExtra(EXTRA_DAY, day.toString());
@@ -108,6 +125,11 @@ public class ItineraryEditActivity extends AppCompatActivity {
         b.start.setOnClickListener(v -> pickTime(true));
         b.end.setOnClickListener(v -> pickTime(false));
         b.placeLayout.setEndIconOnClickListener(v -> useMyLocation());
+        b.pickOnMap.setOnClickListener(v -> {
+            String typed = b.place.getText() == null ? "" : b.place.getText().toString().trim();
+            picker.launch(LocationPickerActivity.intent(this, getString(R.string.itin_place), lat, lng,
+                    typed.isEmpty() ? null : typed));
+        });
         b.place.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int a, int c, int d) {
@@ -168,8 +190,14 @@ public class ItineraryEditActivity extends AppCompatActivity {
         });
     }
 
+    private boolean dateOutOfRange() {
+        return date.isBefore(event.startDate()) || date.isAfter(event.endDate());
+    }
+
     private void bind() {
         b.date.setText(Fmt.dateWithDay(this, date));
+        // item lama yang tanggalnya di luar Event (setelah tanggal Event diubah): pindahkan atau hapus
+        b.dateLayout.setError(dateOutOfRange() ? getString(R.string.itin_error_out_of_range) : null);
         b.start.setText(Fmt.time(this, date.atTime(start).atZone(event.zone()).toInstant(), event.zone()));
         b.end.setText(Fmt.time(this, date.atTime(end).atZone(event.zone()).toInstant(), event.zone()));
         for (int i = 0; i < b.categories.getChildCount(); i++) {
@@ -298,6 +326,11 @@ public class ItineraryEditActivity extends AppCompatActivity {
         }
         if (!end.isAfter(start)) {
             b.endLayout.setError(getString(R.string.itin_error_time));
+            return;
+        }
+        if (dateOutOfRange()) {
+            b.dateLayout.setError(getString(R.string.itin_error_out_of_range));
+            Ui.toast(this, R.string.itin_error_out_of_range);
             return;
         }
         String typedPlace = b.place.getText() == null ? "" : b.place.getText().toString().trim();

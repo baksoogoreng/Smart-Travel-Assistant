@@ -258,7 +258,7 @@ public class TrackerActivity extends AppCompatActivity {
             if (me != null) sub = getString(R.string.fmt_dot_join, sub, Fmt.distance(this, Geo.distanceM(me.lat, me.lng, s.meetingLat, s.meetingLng)));
             b.navMeetingSub.setText(getString(R.string.fmt_dot_join, sub, getString(R.string.map_nav_meet_at, Fmt.time(this, s.end(), e.zone()))));
         }
-        String orgId = e == null ? null : e.organizerId;
+        String orgId = e == null ? null : e.navTargetId();
         boolean showOrg = orgId != null && !orgId.equals(Fs.uid());
         Ui.show(b.navOrganizer, showOrg);
         if (!showOrg) return;
@@ -283,12 +283,13 @@ public class TrackerActivity extends AppCompatActivity {
     private void navigateOrganizer() {
         Event e = vm.currentEvent();
         if (e == null) return;
-        MemberLocation l = vm.locationOf(e.organizerId);
+        String orgId = e.navTargetId();
+        MemberLocation l = vm.locationOf(orgId);
         if (l == null) {
             Ui.toast(this, R.string.status_detail_never);
             return;
         }
-        PlaceRef p = PlaceRef.of("member:" + e.organizerId, UserDirectory.name(e.organizerId, ""), null, l.lat, l.lng, null);
+        PlaceRef p = PlaceRef.of("member:" + orgId, UserDirectory.name(orgId, ""), null, l.lat, l.lng, null);
         startActivity(EventHubActivity.intent(this, eventId, EventHubActivity.TAB_MAP)
                 .putExtra(MapFragment.EXTRA_NAV_TARGET, p)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));

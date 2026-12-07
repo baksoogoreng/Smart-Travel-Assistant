@@ -348,7 +348,7 @@
 
     <!-- ===== Chat ===== -->
     <string name="chat_empty">Belum ada pesan. Sapa rombonganmu! 👋</string>
-    <string name="chat_hold_to_talk">Tahan untuk bicara</string>
+    <string name="chat_hold_to_talk">Tahan untuk rekam</string>
     <string name="chat_archived">Event sudah selesai — chat hanya bisa dibaca.</string>
     <string name="chat_slide_cancel">‹ Geser ke kiri untuk batal</string>
     <string name="chat_attach">Lampirkan</string>
@@ -378,6 +378,7 @@
     <string name="chat_attach_announcement_off">Batalkan mode pengumuman</string>
     <string name="chat_uploading">Mengunggah…</string>
     <string name="chat_record_failed">Gagal merekam. Coba lagi.</string>
+    <string name="chat_record_too_short">Tahan tombol mic untuk merekam voice message.</string>
     <string name="chat_record_cancelled">Rekaman dibatalkan.</string>
     <string name="chat_copy">Salin teks</string>
     <string name="chat_pin">Pin di atas chat</string>
@@ -663,4 +664,64 @@
     <string name="camera_frame_delete_title">Hapus frame?</string>
     <string name="camera_frame_delete_message">Frame \"%1$s\" akan hilang untuk semua anggota. Foto yang sudah diambil tidak berubah.</string>
     <string name="camera_frame_loading">Frame masih dimuat, coba lagi sebentar</string>
+
+    <!-- v0.11: edit tanggal Event, serah organizer, pilih lokasi di peta -->
+    <string name="info_dates_hint">Tanggal bisa dimajukan atau dimundurkan. Item itinerary di luar tanggal baru akan ditandai merah dan harus dihapus.</string>
+    <string name="info_dates_hint_ongoing">Event sudah berjalan: tanggal mulai terkunci, tanggal selesai masih bisa diubah. Item di luar tanggal baru akan ditandai merah.</string>
+    <string name="info_dates_start_locked">Event sudah berjalan, tanggal mulai tidak bisa diubah.</string>
+    <string name="info_dates_end_past">Tanggal selesai sudah lewat. Untuk selesai sekarang, pakai Akhiri Event.</string>
+    <string name="info_dates_confirm_title">Ubah tanggal Event?</string>
+    <string name="info_dates_confirm_ok">Ubah tanggal</string>
+    <string name="info_dates_saved">Tanggal Event diperbarui.</string>
+    <string name="info_dates_open_schedule">Buka Jadwal</string>
+    <string name="schedule_out_of_range_sub">Tanggal Event sudah diubah, jadi item ini tidak masuk hari mana pun. Hapus, atau tap untuk memindahkan ke tanggal baru.</string>
+    <string name="schedule_out_of_range_delete_all">Hapus semua</string>
+    <string name="itin_status_out_of_range">Di luar tanggal</string>
+    <string name="itin_error_out_of_range">Tanggal ini di luar Event. Pilih tanggal baru atau hapus item.</string>
+    <string name="itin_pick_on_map">Pilih di peta</string>
+    <string name="picker_search_hint">Cari tempat</string>
+    <string name="picker_loading_name">Mencari nama tempat…</string>
+    <string name="picker_hint">Geser peta sampai pin tepat di lokasi.</string>
+    <string name="picker_name_label">Nama lokasi (opsional)</string>
+    <string name="picker_my_location">Lokasi saya</string>
+    <string name="picker_confirm">Pakai lokasi ini</string>
+    <string name="picker_search_first">Cari tempat atau geser peta ke lokasi yang dimaksud.</string>
+    <string name="picker_unnamed">Titik di peta</string>
+    <string name="freetime_meeting_pick">Pilih lokasi di peta…</string>
+    <string name="freetime_meeting_picked">Di peta: %1$s (tap untuk ubah)</string>
+    <string name="sys_event_dates_changed">Tanggal Event diubah menjadi %1$s.</string>
+    <string name="notif_event_dates">Tanggal Event diubah: %1$s.</string>
+    <string name="members_make_organizer">Jadikan organizer</string>
+    <string name="members_make_member">Kembalikan jadi member</string>
+    <string name="members_role_organizer_done">%1$s sekarang organizer.</string>
+    <string name="members_role_member_done">%1$s sekarang member.</string>
+    <string name="members_nav_set">Arahkan navigasi organizer ke %1$s</string>
+    <string name="members_nav_set_message">Tombol \"Ke lokasi organizer\" anggota akan menuju %1$s, bukan ke kamu. Cocok kalau kamu harus pergi dan %1$s ada di lokasi. Kamu tetap organizer utama.</string>
+    <string name="members_nav_reset">Kembalikan navigasi ke saya</string>
+    <string name="members_nav_reset_message">Tombol \"Ke lokasi organizer\" anggota akan kembali menuju kamu (organizer utama).</string>
+    <string name="members_nav_done">Navigasi organizer diperbarui.</string>
+    <string name="sys_organizer_added">%1$s sekarang organizer.</string>
+    <string name="sys_organizer_removed">%1$s sekarang member.</string>
+    <string name="sys_nav_organizer_changed">Navigasi \"Ke lokasi organizer\" sekarang menuju %1$s.</string>
+    <string name="notif_event_nav_organizer">\"Ke lokasi organizer\" sekarang menuju %1$s.</string>
+    <string name="photo_source_camera">Ambil foto</string>
+    <string name="photo_source_gallery">Pilih dari galeri</string>
+    <string name="meeting_photo_section">Foto &amp; catatan titik kumpul (opsional)</string>
+    <string name="meeting_photo">Foto titik kumpul</string>
+    <string name="meeting_add_photo">Tambah foto</string>
+    <string name="meeting_change_photo">Ganti foto</string>
+    <string name="meeting_delete_photo">Hapus foto</string>
+    <string name="meeting_delete_photo_confirm">Foto titik kumpul dihapus dari Jadwal dan chat.</string>
+    <string name="meeting_add_note">Tambah catatan</string>
+    <string name="meeting_edit_note">Ubah catatan</string>
+    <string name="meeting_delete_note">Hapus catatan</string>
+    <string name="meeting_note_title">Catatan titik kumpul</string>
+    <string name="meeting_note_hint">Catatan, misal: depan lampion merah besar</string>
+    <string name="meeting_uploading">Mengunggah foto titik kumpul…</string>
+    <string name="meeting_saved">Titik kumpul diperbarui dan dikirim ke chat.</string>
+    <string name="meeting_pinned_label">TITIK KUMPUL · DI-PIN</string>
+    <string name="meeting_pinned_title">Titik kumpul · %1$s</string>
+    <string name="meeting_pinned_tap">Tap untuk navigasi</string>
+    <string name="meeting_navigate">Navigasi ›</string>
+    <string name="meeting_empty_organizer">Tambahkan foto dan catatan supaya anggota mudah menemukan titik kumpul. Otomatis dikirim ke chat dan di-pin.</string>
 </resources>

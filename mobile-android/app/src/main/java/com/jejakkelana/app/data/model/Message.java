@@ -43,6 +43,10 @@ public class Message {
     // balasan ke foto/story
     public Map<String, Object> replyTo;
 
+    /** Foto/catatan titik kumpul dari organizer (dikirim server saat free time). */
+    public boolean meetingPoint;
+    public String meetingName;
+
     public Message() {
     }
 

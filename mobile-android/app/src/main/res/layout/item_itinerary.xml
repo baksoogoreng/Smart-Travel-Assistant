@@ -81,6 +81,20 @@
                     android:id="@+id/status"
                     style="@style/Jk.Badge"
                     tools:text="● Sekarang" />
+
+                <!-- organizer: tanda bisa diubah (tap kartu = ubah, tahan = menu) -->
+                <ImageView
+                    android:id="@+id/editIcon"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_circle"
+                    android:backgroundTint="@color/jk_primary_soft"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_edit"
+                    android:visibility="gone"
+                    app:tint="@color/jk_primary"
+                    android:contentDescription="@string/itin_edit_title" />
             </LinearLayout>
 
             <TextView

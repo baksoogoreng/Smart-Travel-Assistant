@@ -48,6 +48,15 @@
 - **Aset final** dari desainer dipasang: ikon launcher, logo, ikon notifikasi, ilustrasi empty state.
 - **Operasional:** script `make reset-data` untuk membersihkan data testing (Firestore, Auth, Cloudinary) sebelum produksi; panduan di `docs/RESET-AND-PROD.md`.
 
+**Perubahan v0.11 (revisi 7 Des):**
+- **Edit Event:** organizer bisa mengubah **tanggal** Event (maju/mundur) selain nama & destinasi, lewat `PUT /events/{id}/dates`. Tanggal mulai terkunci saat Event berjalan. Item itinerary yang jatuh di luar tanggal baru **ditandai merah** di tab Jadwal ("Di luar tanggal") dan **harus dihapus** (atau dipindah lewat Ubah). Kartu itinerary organizer punya ikon ubah; tahan kartu = Ubah/Hapus.
+- **Co-organizer & navigasi organizer:** organizer utama (pembuat Event) bisa menjadikan anggota **organizer** (co-organizer) atau mengembalikannya jadi member. Tombol "Ke lokasi organizer" **selalu ke organizer utama**, kecuali organizer utama sendiri **mengarahkannya** ke organizer lain (misal ia harus pergi mendadak dan org 2 ada di lokasi), dan bisa dikembalikan kapan saja. Organizer utama tidak bisa dikeluarkan.
+- **Meeting point dipilih di peta:** saat mulai free time, selain item itinerary dan lokasi organizer sekarang, organizer bisa **memilih titik di peta** (geser peta / cari tempat). Pemilih peta yang sama dipakai untuk lokasi item itinerary.
+- **Foto & catatan titik kumpul:** saat mulai free time (atau selama sesi berjalan), organizer bisa menambah **foto titik kumpul** (kamera/galeri) dan **catatan** ("depan lampion merah"). Keduanya otomatis dikirim ke chat dan **di-pin** (kartu "Titik kumpul" di Jadwal + bar di atas chat), terpisah dari pin pengumuman. Organizer bisa mengganti/menghapus foto dan catatan; pesan lama di chat ikut terhapus.
+- **Teks AI:** respons Gemini dibersihkan server (tanpa markdown, emoji, huruf bergaya Unicode; nama lokal ditulis Latin) supaya tampil dengan font Inter.
+- **Album ≠ chat:** foto dari kamera hanya masuk album; ke chat hanya kalau dibagikan manual dari story/album.
+- **Voice message lepas dari Live:** tombol mic di chat selalu merekam voice message biasa (F5), tidak perlu bicara live dulu. Bicara live hanya dari layar walkie-talkie. Agora hanya membuka mic saat sedang bicara, dan koneksi live dilepas saat walkie-talkie ditutup kalau toggle Dengar Live mati.
+
 ---
 
 ## 1. Ringkasan Produk
@@ -194,7 +203,8 @@ Semua fitur di plan tetap masuk, tapi dibuat dalam versi yang realistis untuk 1 
 - Home: daftar Event saya (berjalan / akan datang / selesai).
 - **Buat Event:** nama trip, destinasi, tanggal mulai–selesai, dan zona waktu destinasi (default zona waktu HP). Pembuat menjadi organizer, sistem membuat **kode undangan 6 karakter**.
 - Zona waktu dipakai untuk menentukan kapan Event berakhir. Contoh: trip ke Jepang yang dibuat dari Indonesia selesai pukul 23.59 waktu Tokyo, bukan WIB.
-- **Perpanjang Event:** selama Event belum arsip (akan datang atau berlangsung), organizer bisa mengganti tanggal selesai ke tanggal yang lebih lambat. Semua anggota mendapat push notification dan pesan sistem "Event diperpanjang sampai …". Mengubah ke tanggal lebih awal dilakukan lewat Akhiri Event, bukan lewat edit tanggal.
+- **Perpanjang Event:** selama Event belum arsip (akan datang atau berlangsung), organizer bisa mengganti tanggal selesai ke tanggal yang lebih lambat. Semua anggota mendapat push notification dan pesan sistem "Event diperpanjang sampai …".
+- **Ubah tanggal Event (v0.11):** di Info Event, organizer bisa memajukan/memundurkan tanggal (tanggal mulai terkunci saat Event berjalan, tanggal selesai belum boleh lewat). Item itinerary di luar tanggal baru ditandai merah dan wajib dihapus. Untuk selesai hari ini juga tetap lewat Akhiri Event.
 - **Pengingat hari terakhir:** di hari terakhir Event, organizer mendapat notifikasi **pukul 18.00 dan 21.00** waktu Event: "Event berakhir malam ini pukul 23.59. Perlu diperpanjang?" dengan tombol **Perpanjang** (membuka pemilih tanggal) dan **Tidak**. Di Event Hub organizer juga muncul banner yang sama sepanjang hari terakhir.
   - Notifikasi dijadwalkan secara lokal di HP organizer (AlarmManager), jadi tidak butuh server. Jadwal dihitung ulang setiap kali tanggal selesai berubah, dan dibatalkan kalau organizer memilih Tidak atau Event diakhiri lebih awal.
   - Member juga mendapat info ringan di hari terakhir lewat banner "Hari terakhir trip", tanpa notifikasi.
@@ -228,7 +238,7 @@ Semua fitur di plan tetap masuk, tapi dibuat dalam versi yang realistis untuk 1 
 - *Bukan* live streaming audio. Pesan tetap sampai walaupun penerima sedang offline, lalu diputar setelah ia online.
 
 ### F5b. Live Push-to-Talk (hybrid) — *stretch goal*
-Lapisan tambahan di atas F5. F5 wajib selesai dulu. Kalau F5b gagal atau tidak sempat, fitur suara tetap berjalan lewat voice message biasa.
+Lapisan tambahan di atas F5. F5 wajib selesai dulu. **v0.11:** bicara live hanya dari layar walkie-talkie; tombol mic di chat selalu voice message biasa. Kalau F5b gagal atau tidak sempat, fitur suara tetap berjalan lewat voice message biasa.
 
 **Konsep hybrid:** satu kali tahan tombol mic menghasilkan dua hal sekaligus:
 1. **Live:** suara langsung terdengar (jeda ±0,3–1 detik) oleh anggota yang sedang tersambung ke channel live Event.

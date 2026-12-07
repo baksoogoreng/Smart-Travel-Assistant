@@ -1,5 +1,15 @@
 package com.jejakkelana.app.ui.event.schedule;
 
+import android.content.Context;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.widget.EditText;
+import com.bumptech.glide.Glide;
+import com.google.android.material.textfield.TextInputLayout;
+import com.jejakkelana.app.data.remote.ApiError;
+import com.jejakkelana.app.data.remote.CloudinaryUploader;
+import com.jejakkelana.app.ui.common.PhotoSource;
+
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -23,6 +33,7 @@ import com.jejakkelana.app.data.model.ItineraryItem;
 import com.jejakkelana.app.data.model.Message;
 import com.jejakkelana.app.data.remote.Api;
 import com.jejakkelana.app.data.remote.ApiClient;
+import com.jejakkelana.app.data.remote.dto.Dto;
 import com.jejakkelana.app.data.repository.EventWrites;
 import com.jejakkelana.app.data.repository.Fs;
 import com.jejakkelana.app.data.repository.UserDirectory;
@@ -63,6 +74,9 @@ public class ScheduleFragment extends Fragment {
     private ViewFreetimeBannerBinding banner;
     private EventViewModel vm;
     private ItineraryAdapter adapter;
+    private ItineraryAdapter outAdapter;
+    private final List<ItineraryItem> outOfRange = new ArrayList<>();
+    private final PhotoSource meetingPhotos = new PhotoSource(this, this::uploadMeetingPhoto);
     private LocalDate selectedDay;
     private MapLibreMap map;
     private Style style;
@@ -97,6 +111,18 @@ public class ScheduleFragment extends Fragment {
         adapter = new ItineraryAdapter(this::onItem);
         b.items.setLayoutManager(new LinearLayoutManager(requireContext()));
         b.items.setAdapter(adapter);
+        adapter.setOnLongClick(this::itemMenu);
+        outAdapter = new ItineraryAdapter(this::onItem).outOfRange();
+        outAdapter.setOnLongClick(this::itemMenu);
+        outAdapter.setEditable(true);
+        b.outOfRangeItems.setLayoutManager(new LinearLayoutManager(requireContext()));
+        b.outOfRangeItems.setAdapter(outAdapter);
+        b.deleteOutOfRange.setOnClickListener(v -> confirmDeleteOutOfRange());
+        b.meeting.meetingNavigate.setOnClickListener(v -> navigateMeeting());
+        b.meeting.meetingPhoto.setOnClickListener(v -> navigateMeeting());
+        b.meeting.meetingPhotoButton.setOnClickListener(v -> meetingPhotos.choose());
+        b.meeting.meetingDeletePhoto.setOnClickListener(v -> confirmDeleteMeetingPhoto());
+        b.meeting.meetingNoteButton.setOnClickListener(v -> editMeetingNote());
         b.addItem.setOnClickListener(v -> startActivity(ItineraryEditActivity.intent(requireContext(), vm.eventId(), null, selectedDay)));
         b.seeMap.setOnClickListener(v -> ((EventHubActivity) requireActivity()).selectTab(EventHubActivity.TAB_MAP));
         b.freeTimeButton.setOnClickListener(v -> onFreeTimeButton());
@@ -180,6 +206,7 @@ public class ScheduleFragment extends Fragment {
         if (b == null) return;
         boolean org = vm.isOrganizer() && !vm.isArchived();
         Ui.show(b.addItem, org);
+        adapter.setEditable(org);
         bindFreeTime();
         bindDay();
     }
@@ -201,9 +228,78 @@ public class ScheduleFragment extends Fragment {
             if (it.start() != null && it.start().atZone(e.zone()).toLocalDate().equals(selectedDay)) dayItems.add(it);
         }
         adapter.submit(dayItems, e.zone());
+        bindOutOfRange(e);
         Ui.show(b.emptyDay, dayItems.isEmpty());
         b.emptyDay.setText(vm.isOrganizer() && !e.isArchived() ? R.string.schedule_empty_day_organizer : R.string.schedule_empty_day);
         drawDayMap();
+    }
+
+    /**
+     * Setelah tanggal Event diubah, item yang tanggalnya di luar rentang baru tidak masuk tab hari mana pun.
+     * Organizer melihatnya di kotak merah dan wajib menghapusnya (atau memindahkan lewat Ubah).
+     */
+    private void bindOutOfRange(Event e) {
+        outOfRange.clear();
+        boolean org = vm.isOrganizer() && !e.isArchived();
+        if (org) {
+            for (ItineraryItem it : vm.itineraryList()) {
+                if (it.start() == null) continue;
+                LocalDate d = it.start().atZone(e.zone()).toLocalDate();
+                if (d.isBefore(e.startDate()) || d.isAfter(e.endDate())) outOfRange.add(it);
+            }
+        }
+        outAdapter.submit(outOfRange, e.zone());
+        Ui.show(b.outOfRangeBox, !outOfRange.isEmpty());
+        if (!outOfRange.isEmpty()) {
+            b.outOfRangeTitle.setText(getResources().getQuantityString(R.plurals.schedule_out_of_range_title,
+                    outOfRange.size(), outOfRange.size()));
+        }
+    }
+
+    private void confirmDeleteOutOfRange() {
+        if (outOfRange.isEmpty()) return;
+        List<ItineraryItem> toDelete = new ArrayList<>(outOfRange);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.schedule_out_of_range_delete_all)
+                .setMessage(getResources().getQuantityString(R.plurals.schedule_out_of_range_confirm, toDelete.size(), toDelete.size()))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> {
+                    // tanpa pesan sistem per item: perubahan tanggal Event sudah diumumkan di chat
+                    com.google.firebase.firestore.WriteBatch batch = Fs.itinerary(vm.eventId()).getFirestore().batch();
+                    for (ItineraryItem it : toDelete) batch.delete(Fs.itinerary(vm.eventId()).document(it.id));
+                    batch.commit().addOnFailureListener(err -> {
+                        if (getContext() != null) Ui.toast(requireContext(), R.string.err_event_archived);
+                    });
+                })
+                .show();
+    }
+
+    /** Tahan kartu (organizer): Ubah / Hapus. */
+    private void itemMenu(ItineraryItem it) {
+        if (!vm.isOrganizer() || vm.isArchived()) return;
+        String[] labels = {getString(R.string.itin_edit_title), getString(R.string.itin_delete)};
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(it.title)
+                .setItems(labels, (d, i) -> {
+                    if (i == 0) startActivity(ItineraryEditActivity.intent(requireContext(), vm.eventId(), it.id, null));
+                    else confirmDelete(it);
+                })
+                .show();
+    }
+
+    private void confirmDelete(ItineraryItem it) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.itin_delete)
+                .setMessage(getString(R.string.itin_delete_confirm, it.title))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> {
+                    String eventId = vm.eventId();
+                    String startIso = it.start() == null ? null : it.start().toString();
+                    Fs.itinerary(eventId).document(it.id).delete().addOnSuccessListener(v ->
+                            Api.call(ApiClient.get().notifyItinerary(new Dto.NotifyItineraryIn(eventId, it.id, "deleted",
+                                    it.title, startIso)), null, null));
+                })
+                .show();
     }
 
     /** Peta rute bernomor untuk hari terpilih + estimasi jarak jalan kaki (garis lurus antar titik). */
@@ -243,9 +339,102 @@ public class ScheduleFragment extends Fragment {
         Event e = vm.currentEvent();
         FreeTimeSession s = vm.runningFreeTime();
         EventHeader.bindBanner(banner, e, vm.freeTime().getValue());
+        bindMeeting(s);
         boolean org = vm.isOrganizer() && e != null && e.isOngoing();
         Ui.show(b.freeTimeButton, org);
         b.freeTimeButton.setText(s != null ? R.string.freetime_end : R.string.freetime_start);
+    }
+
+    // ---------- titik kumpul (foto + catatan, di-pin) ----------
+
+    private void bindMeeting(@Nullable FreeTimeSession s) {
+        boolean org = vm.isOrganizer() && !vm.isArchived();
+        boolean show = s != null && (org || s.hasMeetingInfo());
+        Ui.show(b.meeting.getRoot(), show);
+        if (!show) return;
+        boolean hasPhoto = s.meetingPhotoUrl != null && !s.meetingPhotoUrl.isEmpty();
+        boolean hasNote = s.meetingNote != null && !s.meetingNote.isEmpty();
+        b.meeting.meetingTitle.setText(s.meetingName);
+        Ui.show(b.meeting.meetingPhoto, hasPhoto);
+        if (hasPhoto) Glide.with(b.meeting.meetingPhoto).load(s.meetingPhotoUrl).centerCrop().into(b.meeting.meetingPhoto);
+        Ui.show(b.meeting.meetingNote, hasNote);
+        b.meeting.meetingNote.setText(s.meetingNote);
+        Ui.show(b.meeting.meetingEmpty, org && !hasPhoto && !hasNote);
+        Ui.show(b.meeting.meetingActions, org);
+        Ui.show(b.meeting.meetingDeletePhoto, hasPhoto);
+        b.meeting.meetingPhotoButton.setText(hasPhoto ? R.string.meeting_change_photo : R.string.meeting_add_photo);
+        b.meeting.meetingNoteButton.setText(hasNote ? R.string.meeting_edit_note : R.string.meeting_add_note);
+    }
+
+    private void navigateMeeting() {
+        startActivity(EventHubActivity.intent(requireContext(), vm.eventId(), EventHubActivity.TAB_MAP)
+                .putExtra(EventHubActivity.EXTRA_NAVIGATE_MEETING, true)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
+    private void uploadMeetingPhoto(java.io.File f) {
+        FreeTimeSession s = vm.runningFreeTime();
+        if (s == null) return;
+        Context app = requireContext().getApplicationContext();
+        String eventId = vm.eventId();
+        Ui.toast(requireContext(), R.string.meeting_uploading);
+        CloudinaryUploader.upload(CloudinaryUploader.KIND_PHOTO, eventId, f, "image/jpeg", new CloudinaryUploader.Listener() {
+            @Override
+            public void onUploaded(String url, double d) {
+                saveMeetingInfo(app, eventId, s.id, url, s.meetingNote);
+            }
+
+            @Override
+            public void onFailed(ApiError error) {
+                Ui.error(app, error);
+            }
+        });
+    }
+
+    /** Server mengganti pesan titik kumpul di chat (yang lama dihapus) dan memperbarui pin. */
+    private static void saveMeetingInfo(Context app, String eventId, String sessionId, @Nullable String photoUrl, @Nullable String note) {
+        Api.call(ApiClient.get().updateMeetingInfo(eventId, sessionId, new Dto.MeetingInfoIn(photoUrl, note)),
+                out -> Ui.toast(app, R.string.meeting_saved), err -> Ui.error(app, err));
+    }
+
+    private void confirmDeleteMeetingPhoto() {
+        FreeTimeSession s = vm.runningFreeTime();
+        if (s == null) return;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.meeting_delete_photo)
+                .setMessage(R.string.meeting_delete_photo_confirm)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) ->
+                        saveMeetingInfo(requireContext().getApplicationContext(), vm.eventId(), s.id, null, s.meetingNote))
+                .show();
+    }
+
+    private void editMeetingNote() {
+        FreeTimeSession s = vm.runningFreeTime();
+        if (s == null) return;
+        View view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_input, null);
+        TextInputLayout layout = view.findViewById(R.id.inputLayout);
+        EditText input = view.findViewById(R.id.input);
+        layout.setHint(getString(R.string.meeting_note_hint));
+        layout.setCounterEnabled(true);
+        layout.setCounterMaxLength(300);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(300)});
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.setText(s.meetingNote);
+        Context app = requireContext().getApplicationContext();
+        MaterialAlertDialogBuilder dlg = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.meeting_note_title)
+                .setView(view)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, (d, w) -> {
+                    String note = input.getText() == null ? "" : input.getText().toString().trim();
+                    saveMeetingInfo(app, vm.eventId(), s.id, s.meetingPhotoUrl, note.isEmpty() ? null : note);
+                });
+        if (s.meetingNote != null && !s.meetingNote.isEmpty()) {
+            dlg.setNeutralButton(R.string.meeting_delete_note, (d, w) ->
+                    saveMeetingInfo(app, vm.eventId(), s.id, s.meetingPhotoUrl, null));
+        }
+        dlg.show();
     }
 
     private void bindCheckins() {

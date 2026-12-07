@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Titik kumpul (di-pin): foto + catatan dari organizer selama free time. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/meetingCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:background="@drawable/bg_card"
+    android:elevation="1dp"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_circle"
+            android:backgroundTint="@color/jk_primary"
+            android:padding="6dp"
+            android:src="@drawable/ic_flag"
+            app:tint="@color/white"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/meeting_pinned_label"
+                android:textAppearance="@style/TextAppearance.Jk.Micro"
+                android:textColor="@color/jk_primary" />
+
+            <TextView
+                android:id="@+id/meetingTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.Jk.TitleSmall"
+                tools:text="Kaminarimon" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/meetingNavigate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="4dp"
+            android:text="@string/meeting_navigate"
+            android:textColor="@color/jk_primary"
+            android:textSize="11sp"
+            android:fontFamily="@font/inter_semibold" />
+    </LinearLayout>
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/meetingPhoto"
+        android:layout_width="match_parent"
+        android:layout_height="180dp"
+        android:layout_marginTop="10dp"
+        android:scaleType="centerCrop"
+        android:visibility="gone"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Jk.Thumb"
+        android:contentDescription="@string/meeting_photo" />
+
+    <TextView
+        android:id="@+id/meetingNote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textAppearance="@style/TextAppearance.Jk.Body"
+        android:visibility="gone"
+        tools:text="Depan lampion merah besar, sisi kiri gerbang." />
+
+    <TextView
+        android:id="@+id/meetingEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/meeting_empty_organizer"
+        android:textAppearance="@style/TextAppearance.Jk.BodySecondary"
+        android:visibility="gone" />
+
+    <!-- Organizer -->
+    <LinearLayout
+        android:id="@+id/meetingActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/meetingPhotoButton"
+            style="@style/Widget.Jk.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/meeting_add_photo"
+            app:icon="@drawable/ic_camera"
+            app:iconSize="16dp"
+            app:iconTint="@color/jk_primary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/meetingNoteButton"
+            style="@style/Widget.Jk.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/meeting_edit_note"
+            app:icon="@drawable/ic_edit"
+            app:iconSize="16dp"
+            app:iconTint="@color/jk_primary" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/meetingDeletePhoto"
+            style="@style/Widget.Jk.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/meeting_delete_photo"
+            android:textColor="@color/jk_red"
+            app:icon="@drawable/ic_trash"
+            app:iconSize="16dp"
+            app:iconTint="@color/jk_red" />
+    </LinearLayout>
+</LinearLayout>

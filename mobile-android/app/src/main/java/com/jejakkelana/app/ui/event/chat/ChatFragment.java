@@ -47,6 +47,9 @@ import com.jejakkelana.app.data.repository.Fs;
 import com.jejakkelana.app.data.repository.UserDirectory;
 import com.jejakkelana.app.databinding.FragmentChatBinding;
 import com.jejakkelana.app.databinding.ViewLiveBannerBinding;
+import com.jejakkelana.app.databinding.ViewPinnedMeetingBinding;
+import com.jejakkelana.app.data.model.FreeTimeSession;
+import com.bumptech.glide.Glide;
 import com.jejakkelana.app.media.LiveFloor;
 import com.jejakkelana.app.media.LiveVoiceManager;
 import com.jejakkelana.app.media.VoicePlayer;
@@ -75,7 +78,7 @@ import java.util.Map;
 
 /**
  * Tab Chat (F4, F5, F5b): teks, voice message (tahan mic), pengumuman organizer, pesan sistem,
- * foto, ajakan tempat. Saat Live aktif, menahan mic = bicara live + tetap tersimpan sebagai voice message.
+ * foto, ajakan tempat. Menahan mic = rekam voice message biasa. Bicara live lewat layar walkie-talkie.
  */
 public class ChatFragment extends Fragment implements MessageAdapter.Listener {
 
@@ -84,13 +87,13 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
 
     private FragmentChatBinding b;
     private ViewLiveBannerBinding live;
+    private ViewPinnedMeetingBinding pinnedMeeting;
     private MaterialSwitch liveSwitch;
     private EventViewModel vm;
     private MessageAdapter adapter;
     private ListenerRegistration messagesReg;
     private ListenerRegistration floorReg;
     private VoiceRecorder recorder;
-    private boolean recordingLive;
     private boolean announceNext;
     private float downX;
     private boolean cancelled;
@@ -116,8 +119,8 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
     private final Runnable recordTicker = new Runnable() {
         @Override
         public void run() {
-            if (b == null || recorder == null && !recordingLive) return;
-            long ms = recordingLive ? (System.currentTimeMillis() - liveStartedAt) : recorder.elapsedMs();
+            if (b == null || recorder == null) return;
+            long ms = recorder.elapsedMs();
             b.recordingTime.setText(Fmt.duration(ms / 1000.0));
             if (ms >= VoiceRecorder.MAX_MS) {
                 finishRecording(false);
@@ -126,7 +129,6 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
             handler.postDelayed(this, 200);
         }
     };
-    private long liveStartedAt;
 
     @Nullable
     @Override
@@ -144,6 +146,11 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         b.header.extra.addView(live.getRoot());
         live.getRoot().setVisibility(View.GONE);
         live.liveWave.setColors(ContextCompat.getColor(requireContext(), R.color.jk_red), 0x55E5484D);
+        // titik kumpul (foto + catatan organizer) di-pin di atas chat selama free time
+        pinnedMeeting = ViewPinnedMeetingBinding.inflate(getLayoutInflater(), b.header.extra, false);
+        b.header.extra.addView(pinnedMeeting.getRoot());
+        pinnedMeeting.getRoot().setOnClickListener(v -> openMeeting());
+        vm.freeTime().observe(getViewLifecycleOwner(), s -> bindPinnedMeeting());
 
         adapter = new MessageAdapter(this);
         LinearLayoutManager lm = new LinearLayoutManager(requireContext());
@@ -249,6 +256,28 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         adapter.setContext(e.zone(), vm.members().getValue());
     }
 
+    private void bindPinnedMeeting() {
+        if (b == null || pinnedMeeting == null) return;
+        FreeTimeSession s = vm.runningFreeTime();
+        boolean show = s != null && s.hasMeetingInfo();
+        pinnedMeeting.getRoot().setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        pinnedMeeting.pinnedTitle.setText(getString(R.string.meeting_pinned_title, s.meetingName));
+        boolean hasNote = s.meetingNote != null && !s.meetingNote.isEmpty();
+        pinnedMeeting.pinnedNote.setText(hasNote ? s.meetingNote : getString(R.string.meeting_pinned_tap));
+        boolean hasPhoto = s.meetingPhotoUrl != null && !s.meetingPhotoUrl.isEmpty();
+        Ui.show(pinnedMeeting.pinnedPhoto, hasPhoto);
+        if (hasPhoto) Glide.with(pinnedMeeting.pinnedPhoto).load(s.meetingPhotoUrl).centerCrop().into(pinnedMeeting.pinnedPhoto);
+    }
+
+    /** Buka peta + navigasi ke titik kumpul. */
+    private void openMeeting() {
+        startActivity(EventHubActivity.intent(requireContext(), vm.eventId(), EventHubActivity.TAB_MAP)
+                .putExtra(EventHubActivity.EXTRA_NAVIGATE_MEETING, true)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        if (!(requireActivity() instanceof EventHubActivity)) requireActivity().finish();
+    }
+
     private void bindSubtitle() {
         if (b == null) return;
         int count = vm.members().getValue() == null ? 0 : vm.members().getValue().size();
@@ -323,7 +352,7 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         super.onHiddenChanged(hidden);
         if (hidden) {
             ActiveScreen.setOpenChat(null);
-            if (recorder != null || recordingLive) finishRecording(true);
+            if (recorder != null) finishRecording(true);
         } else {
             onShown();
         }
@@ -410,7 +439,7 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
                     startRecording();
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    if ((recorder != null || recordingLive) && downX - ev.getRawX() > Ui.dp(requireContext(), CANCEL_DX_DP)) {
+                    if ((recorder != null) && downX - ev.getRawX() > Ui.dp(requireContext(), CANCEL_DX_DP)) {
                         cancelled = true;
                         finishRecording(true);
                     }
@@ -431,28 +460,15 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         });
     }
 
+    /**
+     * Tombol mic di chat selalu merekam voice message biasa (F5), tidak bergantung pada Live.
+     * Bicara live hanya lewat layar walkie-talkie (F5b). Agora tidak memegang mic selama tidak ada
+     * yang bicara (LiveVoiceManager), jadi MediaRecorder tetap bisa dipakai walau Live menyala.
+     */
     private void startRecording() {
-        LiveVoiceManager lv = LiveVoiceManager.get(requireContext());
         b.micButton.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).start();
         Ui.show(b.recordingBar, true);
         b.recordingTime.setText(Fmt.duration(0));
-        if (lv.isConnected(vm.eventId())) {
-            String me = UserDirectory.name(Fs.uid(), "");
-            LiveFloor.take(vm.eventId(), me, vm.isOrganizer(), (granted, busy) -> {
-                if (b == null) return;
-                if (!granted) {
-                    Ui.toast(requireContext(), busy != null ? getString(R.string.chat_live_busy, busy) : getString(R.string.err_unknown));
-                    resetMicUi();
-                    return;
-                }
-                if (lv.startTalking()) {
-                    recordingLive = true;
-                    liveStartedAt = System.currentTimeMillis();
-                    handler.post(recordTicker);
-                }
-            });
-            return;
-        }
         recorder = new VoiceRecorder(requireContext());
         if (!recorder.start()) {
             recorder = null;
@@ -465,27 +481,27 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
 
     private void finishRecording(boolean cancel) {
         handler.removeCallbacks(recordTicker);
-        File file = null;
-        double seconds = 0;
-        boolean wasLive = false;
-        if (recordingLive) {
-            seconds = (System.currentTimeMillis() - liveStartedAt) / 1000.0;
-            file = LiveVoiceManager.get(requireContext()).stopTalking();
-            LiveFloor.release(vm.eventId());
-            recordingLive = false;
-            wasLive = true;
-        } else if (recorder != null) {
-            seconds = recorder.elapsedMs() / 1000.0;
-            if (cancel) recorder.cancel();
-            else file = recorder.stop();
-            recorder = null;
-        }
-        resetMicUi();
-        if (cancel || file == null) {
-            if (cancel) Ui.toast(requireContext(), R.string.chat_record_cancelled);
+        if (recorder == null) {
+            resetMicUi();
             return;
         }
-        uploadVoice(file, seconds, wasLive);
+        double seconds = recorder.elapsedMs() / 1000.0;
+        boolean tooShort = recorder.elapsedMs() < VoiceRecorder.MIN_MS;
+        File file = null;
+        if (cancel) recorder.cancel();
+        else file = recorder.stop();
+        recorder = null;
+        resetMicUi();
+        if (cancel) {
+            Ui.toast(requireContext(), R.string.chat_record_cancelled);
+            return;
+        }
+        if (file == null) {
+            // tap singkat: beri tahu cara merekam, jangan diam saja
+            Ui.toast(requireContext(), tooShort ? R.string.chat_record_too_short : R.string.chat_record_failed);
+            return;
+        }
+        uploadVoice(file, seconds);
     }
 
     private void resetMicUi() {
@@ -494,7 +510,7 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         Ui.show(b.recordingBar, false);
     }
 
-    private void uploadVoice(File file, double seconds, boolean wasLive) {
+    private void uploadVoice(File file, double seconds) {
         String eventId = vm.eventId();
         boolean announce = announceNext && vm.isOrganizer();
         setAnnounceNext(false);
@@ -503,7 +519,7 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         CloudinaryUploader.upload(CloudinaryUploader.KIND_VOICE, eventId, file, mime, new CloudinaryUploader.Listener() {
             @Override
             public void onUploaded(String url, double durationSec) {
-                EventWrites.sendVoice(eventId, url, durationSec > 0 ? durationSec : seconds, announce, wasLive);
+                EventWrites.sendVoice(eventId, url, durationSec > 0 ? durationSec : seconds, announce, false);
             }
 
             @Override
@@ -585,12 +601,16 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
 
     @Override
     public void onPhoto(Message m) {
+        if (m.meetingPoint) {
+            openMeeting();
+            return;
+        }
         if (m.photoId != null) startActivity(StoryViewerActivity.intentForPhoto(requireContext(), vm.eventId(), m.photoId));
     }
 
     @Override
     public void onDestroyView() {
-        if (recorder != null || recordingLive) finishRecording(true);
+        if (recorder != null) finishRecording(true);
         if (messagesReg != null) messagesReg.remove();
         if (floorReg != null) floorReg.remove();
         VoicePlayer.get(requireContext()).setListener(null);

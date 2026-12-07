@@ -347,7 +347,7 @@
 
     <!-- ===== Chat ===== -->
     <string name="chat_empty">No messages yet. Say hi to the group! 👋</string>
-    <string name="chat_hold_to_talk">Hold to talk</string>
+    <string name="chat_hold_to_talk">Hold to record</string>
     <string name="chat_archived">This Event has ended — chat is read-only.</string>
     <string name="chat_slide_cancel">‹ Slide left to cancel</string>
     <string name="chat_attach">Attach</string>
@@ -377,6 +377,7 @@
     <string name="chat_attach_announcement_off">Cancel announcement mode</string>
     <string name="chat_uploading">Uploading…</string>
     <string name="chat_record_failed">Couldn\'t record. Try again.</string>
+    <string name="chat_record_too_short">Hold the mic button to record a voice message.</string>
     <string name="chat_record_cancelled">Recording cancelled.</string>
     <string name="chat_copy">Copy text</string>
     <string name="chat_pin">Pin to top</string>
@@ -662,4 +663,64 @@
     <string name="camera_frame_delete_title">Delete frame?</string>
     <string name="camera_frame_delete_message">Frame \"%1$s\" will be removed for all members. Photos already taken stay the same.</string>
     <string name="camera_frame_loading">Frame is still loading, try again in a moment</string>
+
+    <!-- v0.11: edit tanggal Event, serah organizer, pilih lokasi di peta -->
+    <string name="info_dates_hint">Dates can move earlier or later. Itinerary items outside the new dates turn red and must be deleted.</string>
+    <string name="info_dates_hint_ongoing">The Event has started: the start date is locked, but you can still change the end date. Items outside the new dates turn red.</string>
+    <string name="info_dates_start_locked">The Event has started, so the start date can\'t change.</string>
+    <string name="info_dates_end_past">That end date has passed. To finish now, use End Event.</string>
+    <string name="info_dates_confirm_title">Change Event dates?</string>
+    <string name="info_dates_confirm_ok">Change dates</string>
+    <string name="info_dates_saved">Event dates updated.</string>
+    <string name="info_dates_open_schedule">Open schedule</string>
+    <string name="schedule_out_of_range_sub">The Event dates changed, so these items no longer fall on any day. Delete them, or tap one to move it to a new date.</string>
+    <string name="schedule_out_of_range_delete_all">Delete all</string>
+    <string name="itin_status_out_of_range">Outside dates</string>
+    <string name="itin_error_out_of_range">This date is outside the Event. Pick a new date or delete the item.</string>
+    <string name="itin_pick_on_map">Pick on map</string>
+    <string name="picker_search_hint">Search places</string>
+    <string name="picker_loading_name">Finding the place name…</string>
+    <string name="picker_hint">Move the map until the pin sits on the spot.</string>
+    <string name="picker_name_label">Location name (optional)</string>
+    <string name="picker_my_location">My location</string>
+    <string name="picker_confirm">Use this location</string>
+    <string name="picker_search_first">Search for a place or move the map to it.</string>
+    <string name="picker_unnamed">Point on the map</string>
+    <string name="freetime_meeting_pick">Pick a location on the map…</string>
+    <string name="freetime_meeting_picked">On the map: %1$s (tap to change)</string>
+    <string name="sys_event_dates_changed">The Event dates changed to %1$s.</string>
+    <string name="notif_event_dates">Event dates changed: %1$s.</string>
+    <string name="members_make_organizer">Make organizer</string>
+    <string name="members_make_member">Change back to member</string>
+    <string name="members_role_organizer_done">%1$s is now an organizer.</string>
+    <string name="members_role_member_done">%1$s is now a member.</string>
+    <string name="members_nav_set">Point organizer navigation to %1$s</string>
+    <string name="members_nav_set_message">Members\' \"Go to organizer\" button will lead to %1$s instead of you. Use this if you have to leave and %1$s is on site. You stay the main organizer.</string>
+    <string name="members_nav_reset">Point navigation back to me</string>
+    <string name="members_nav_reset_message">Members\' \"Go to organizer\" button will lead to you (the main organizer) again.</string>
+    <string name="members_nav_done">Organizer navigation updated.</string>
+    <string name="sys_organizer_added">%1$s is now an organizer.</string>
+    <string name="sys_organizer_removed">%1$s is now a member.</string>
+    <string name="sys_nav_organizer_changed">\"Go to organizer\" now leads to %1$s.</string>
+    <string name="notif_event_nav_organizer">\"Go to organizer\" now leads to %1$s.</string>
+    <string name="photo_source_camera">Take a photo</string>
+    <string name="photo_source_gallery">Choose from gallery</string>
+    <string name="meeting_photo_section">Meeting point photo &amp; note (optional)</string>
+    <string name="meeting_photo">Meeting point photo</string>
+    <string name="meeting_add_photo">Add photo</string>
+    <string name="meeting_change_photo">Change photo</string>
+    <string name="meeting_delete_photo">Delete photo</string>
+    <string name="meeting_delete_photo_confirm">The meeting point photo will be removed from the schedule and the chat.</string>
+    <string name="meeting_add_note">Add note</string>
+    <string name="meeting_edit_note">Edit note</string>
+    <string name="meeting_delete_note">Delete note</string>
+    <string name="meeting_note_title">Meeting point note</string>
+    <string name="meeting_note_hint">Note, e.g. in front of the big red lantern</string>
+    <string name="meeting_uploading">Uploading the meeting point photo…</string>
+    <string name="meeting_saved">Meeting point updated and sent to the chat.</string>
+    <string name="meeting_pinned_label">MEETING POINT · PINNED</string>
+    <string name="meeting_pinned_title">Meeting point · %1$s</string>
+    <string name="meeting_pinned_tap">Tap to navigate</string>
+    <string name="meeting_navigate">Navigate ›</string>
+    <string name="meeting_empty_organizer">Add a photo and a note so members can find the meeting point easily. They\'re sent to the chat and pinned.</string>
 </resources>

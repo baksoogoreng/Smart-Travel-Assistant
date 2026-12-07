@@ -192,6 +192,10 @@ public class JejakMessagingService extends FirebaseMessagingService {
         String text;
         if ("extended".equals(change)) {
             text = c.getString(R.string.notif_event_extended, Fmt.dateMedium(c, event.endDate()));
+        } else if ("dates".equals(change)) {
+            text = c.getString(R.string.notif_event_dates, Fmt.dateRange(c, event.startDate(), event.endDate()));
+        } else if ("nav_organizer".equals(change)) {
+            text = c.getString(R.string.notif_event_nav_organizer, senderName(c, event.navTargetId()));
         } else if ("ended".equals(change)) {
             text = c.getString(R.string.notif_event_ended);
             LocationShareService.stopForEvent(c, event.id);

@@ -85,3 +85,9 @@ def test_ai_rate_limit_follows_settings(client, gemini, http_routes, set_env):
     codes = [client.post("/ai/place-insight", json={"name": f"Q{i}", "lat": 1, "lng": 2}, headers=auth("u2")).status_code
              for i in range(3)]
     assert codes == [200, 200, 429]
+
+
+def test_clean_text_keeps_inter_friendly_plain_text():
+    from app.services.gemini import clean_text
+    assert clean_text("**𝐒𝐞𝐧𝐬𝐨-𝐣𝐢** wajib dikunjungi 🏯✨") == "Senso-ji wajib dikunjungi"
+    assert clean_text("## Tips\nBawa `uang tunai`") == "Tips\nBawa uang tunai"

@@ -70,6 +70,7 @@ public final class Dto {
         public String endAt;
         public String inviteCode;
         public String organizerId;
+        public String navOrganizerId;
         public boolean endedEarly;
         public String status;
         public String role;
@@ -112,6 +113,37 @@ public final class Dto {
         }
     }
 
+    public static class ChangeDatesIn {
+        public String startDate;
+        public String endDate;
+
+        public ChangeDatesIn(String startDate, String endDate) {
+            this.startDate = startDate;
+            this.endDate = endDate;
+        }
+    }
+
+    public static class ChangeDatesOut extends EventOut {
+        public int outOfRangeItems;
+    }
+
+    public static class MemberRoleIn {
+        public String role;
+
+        public MemberRoleIn(String role) {
+            this.role = role;
+        }
+    }
+
+    /** uid null = navigasi kembali ke organizer utama (Gson tidak mengirim null, server menganggap null). */
+    public static class NavOrganizerIn {
+        public String uid;
+
+        public NavOrganizerIn(String uid) {
+            this.uid = uid;
+        }
+    }
+
     // ---------- free time ----------
 
     public static class MeetingPointIn {
@@ -131,6 +163,19 @@ public final class Dto {
         public String itineraryItemId;
         public MeetingPointIn meetingPoint;
         public Integer radiusM;
+        public String meetingPhotoUrl;
+        public String meetingNote;
+    }
+
+    /** Foto & catatan titik kumpul (null = hapus). */
+    public static class MeetingInfoIn {
+        public String photoUrl;
+        public String note;
+
+        public MeetingInfoIn(String photoUrl, String note) {
+            this.photoUrl = photoUrl;
+            this.note = note;
+        }
     }
 
     public static class FreeTimeOut {
@@ -142,6 +187,8 @@ public final class Dto {
         public double meetingLat;
         public double meetingLng;
         public Integer radiusM;
+        public String meetingPhotoUrl;
+        public String meetingNote;
         public boolean active;
         public Integer returnedCount;
         public Integer memberCount;

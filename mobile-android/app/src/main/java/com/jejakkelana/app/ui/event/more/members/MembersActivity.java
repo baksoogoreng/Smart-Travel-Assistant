@@ -6,12 +6,16 @@ import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.jejakkelana.app.R;
+import com.jejakkelana.app.data.remote.dto.Dto;
+import com.jejakkelana.app.data.remote.ApiClient;
+import com.jejakkelana.app.data.remote.Api;
 import com.jejakkelana.app.data.model.Event;
 import com.jejakkelana.app.data.model.FreeTimeSession;
 import com.jejakkelana.app.data.model.Member;
@@ -29,7 +33,11 @@ import com.jejakkelana.app.ui.event.map.MemberStatusAdapter;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Anggota & status check-in (F7). Organizer bisa mengeluarkan anggota. */
+/**
+ * Anggota & status check-in (F7). Organizer bisa mengeluarkan anggota. Organizer utama bisa menjadikan
+ * anggota organizer (co-organizer) dan mengarahkan tombol "Ke lokasi organizer" anggota ke organizer
+ * lain yang ada di lokasi. Tanpa diarahkan, navigasi selalu ke organizer utama.
+ */
 public class MembersActivity extends AppCompatActivity {
 
     private static final String EXTRA_EVENT = "eventId";
@@ -92,6 +100,25 @@ public class MembersActivity extends AppCompatActivity {
         }
     }
 
+    private void setRole(String uid, String name, boolean organizer) {
+        Api.call(ApiClient.get().setMemberRole(vm.eventId(), uid, new Dto.MemberRoleIn(organizer ? Member.ORGANIZER : Member.MEMBER)),
+                out -> Ui.toast(this, getString(organizer ? R.string.members_role_organizer_done : R.string.members_role_member_done, name)),
+                err -> Ui.error(this, err));
+    }
+
+    /** uid null = navigasi kembali ke organizer utama. */
+    private void confirmNav(@Nullable String uid, String name) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(uid == null ? getString(R.string.members_nav_reset) : getString(R.string.members_nav_set, name))
+                .setMessage(uid == null ? getString(R.string.members_nav_reset_message) : getString(R.string.members_nav_set_message, name))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.ok, (d, w) ->
+                        Api.call(ApiClient.get().setNavOrganizer(vm.eventId(), new Dto.NavOrganizerIn(uid)),
+                                out -> Ui.toast(this, R.string.members_nav_done),
+                                err -> Ui.error(this, err)))
+                .show();
+    }
+
     private void actions(MemberStatusAdapter.Row row) {
         String name = UserDirectory.name(row.uid, getString(R.string.someone));
         List<String> labels = new ArrayList<>();
@@ -106,7 +133,21 @@ public class MembersActivity extends AppCompatActivity {
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
         }
         Event e = vm.currentEvent();
-        if (vm.isOrganizer() && !row.organizer && e != null && !e.isArchived()) {
+        boolean open = e != null && !e.isArchived();
+        boolean iAmMain = open && Fs.uid().equals(e.organizerId);
+        if (iAmMain && !row.uid.equals(e.organizerId)) {
+            if (!row.organizer) {
+                labels.add(getString(R.string.members_make_organizer));
+                actions.add(() -> setRole(row.uid, name, true));
+            } else {
+                boolean isNav = row.uid.equals(e.navOrganizerId);
+                labels.add(isNav ? getString(R.string.members_nav_reset) : getString(R.string.members_nav_set, name));
+                actions.add(() -> confirmNav(isNav ? null : row.uid, name));
+                labels.add(getString(R.string.members_make_member));
+                actions.add(() -> setRole(row.uid, name, false));
+            }
+        }
+        if (vm.isOrganizer() && !row.organizer && open) {
             labels.add(getString(R.string.kick_confirm));
             actions.add(() -> EventActions.kick(this, vm.eventId(), row.uid, name));
         }

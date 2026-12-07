@@ -221,7 +221,16 @@ public class MessageAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             else Glide.with(b.place.thumb).clear(b.place.thumb);
             b.place.getRoot().setOnClickListener(v -> listener.onPlace(m));
         }
-        if (m.text != null && !m.text.isEmpty() && !m.isVoice()) {
+        if (m.meetingPoint) {
+            // foto/catatan titik kumpul dari organizer: beri judul tebal di atas catatan
+            String title = c.getString(R.string.meeting_pinned_title, m.meetingName == null ? "" : m.meetingName);
+            String body = m.text == null || m.text.isEmpty() ? title : title + "\n" + m.text;
+            android.text.SpannableString span = new android.text.SpannableString(body);
+            span.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, title.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.text.setText(span);
+            Ui.show(b.text, true);
+        } else if (m.text != null && !m.text.isEmpty() && !m.isVoice()) {
             b.text.setText(m.text);
             Ui.show(b.text, true);
         }

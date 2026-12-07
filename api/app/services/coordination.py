@@ -7,7 +7,7 @@ from google.cloud.firestore_v1 import FieldFilter
 
 from app.core.auth import CurrentUser
 from app.core.errors import ApiError, conflict, forbidden, not_found, unprocessable
-from app.schemas import NotifyItineraryIn, SosIn, StartFreeTimeIn
+from app.schemas import MeetingInfoIn, NotifyItineraryIn, SosIn, StartFreeTimeIn
 from app.services import events as ev
 from app.services.push import PushSender
 
@@ -23,8 +23,39 @@ def _session_out(event_id: str, session_id: str, data: dict) -> dict:
         "meetingLat": data["meetingLat"],
         "meetingLng": data["meetingLng"],
         "radiusM": data.get("radiusM"),
+        "meetingPhotoUrl": data.get("meetingPhotoUrl"),
+        "meetingNote": data.get("meetingNote"),
         "active": data["active"],
     }
+
+
+def _clean_note(note: str | None) -> str | None:
+    note = (note or "").strip()
+    return note or None
+
+
+def _meeting_message(batch, db, event_id: str, sender_id: str, session_id: str, meeting_name: str,
+                     photo_url: str | None, note: str | None) -> str | None:
+    """Foto/catatan titik kumpul dikirim ke chat (ditandai `meetingPoint`). Pin-nya ditampilkan app dari sesi aktif."""
+    if not photo_url and not note:
+        return None
+    ref = ev.event_ref(db, event_id).collection("messages").document()
+    data = {
+        "type": "photo" if photo_url else "text",
+        "senderId": sender_id,
+        "createdAt": SERVER_TIMESTAMP,
+        "deleted": False,
+        "listenedBy": [],
+        "meetingPoint": True,
+        "meetingName": meeting_name,
+        "sessionId": session_id,
+    }
+    if photo_url:
+        data["imageUrl"] = photo_url
+    if note:
+        data["text"] = note
+    batch.set(ref, data)
+    return ref.id
 
 
 def start_free_time(db, push: PushSender, user: CurrentUser, event_id: str, body: StartFreeTimeIn, now: datetime) -> dict:
@@ -59,10 +90,14 @@ def start_free_time(db, push: PushSender, user: CurrentUser, event_id: str, body
         "meetingLat": meeting["lat"],
         "meetingLng": meeting["lng"],
         "radiusM": body.radiusM,
+        "meetingPhotoUrl": body.meetingPhotoUrl,
+        "meetingNote": _clean_note(body.meetingNote),
         "active": True,
         "createdBy": user.uid,
         "createdAt": SERVER_TIMESTAMP,
     }
+    data["meetingMessageId"] = _meeting_message(batch, db, event_id, user.uid, session_ref.id, meeting["name"],
+                                                data["meetingPhotoUrl"], data["meetingNote"])
     batch.set(session_ref, data)
     ev.add_system_message(batch, db, event_id, user.uid, "freetime_started", {
         "minutes": body.durationMinutes,
@@ -102,6 +137,42 @@ def end_free_time(db, push: PushSender, user: CurrentUser, event_id: str, sessio
     out = _session_out(event_id, session_id, {**data, "active": False, "endAt": now})
     out.update(returnedCount=returned, memberCount=member_count)
     return out
+
+
+def update_meeting_info(db, push: PushSender, user: CurrentUser, event_id: str, session_id: str,
+                        body: MeetingInfoIn, now: datetime) -> dict:
+    """Organizer menambah/mengganti/menghapus foto & catatan titik kumpul sesi aktif.
+
+    Pesan titik kumpul lama di chat dihapus (soft delete) dan yang baru dikirim, jadi chat hanya
+    menyimpan versi terbaru. Kirim keduanya null untuk menghapus semuanya.
+    """
+    event, _ = ev.require_organizer(db, event_id, user.uid)
+    ev.require_not_archived(event, now)
+    session_ref = ev.event_ref(db, event_id).collection("freeTimeSessions").document(session_id)
+    snap = session_ref.get()
+    if not snap.exists:
+        raise not_found("FREETIME_NOT_FOUND", "Sesi free time tidak ditemukan.")
+    data = snap.to_dict()
+    if not data.get("active") or ev.as_utc(data["endAt"]) <= now:
+        raise conflict("FREETIME_NOT_ACTIVE", "Sesi free time sudah berakhir.")
+
+    photo, note = body.photoUrl, _clean_note(body.note)
+    batch = db.batch()
+    old_id = data.get("meetingMessageId")
+    if old_id:
+        batch.update(ev.event_ref(db, event_id).collection("messages").document(old_id), {"deleted": True})
+    msg_id = _meeting_message(batch, db, event_id, user.uid, session_id, data["meetingName"], photo, note)
+    update = {"meetingPhotoUrl": photo, "meetingNote": note, "meetingMessageId": msg_id}
+    batch.update(session_ref, update)
+    batch.commit()
+    if msg_id:
+        push.send_to_event(event_id, {
+            "type": "message",
+            "messageType": "photo" if photo else "text",
+            "messageId": msg_id,
+            "senderId": user.uid,
+        })
+    return _session_out(event_id, session_id, {**data, **update})
 
 
 def active_free_time(db, event_id: str, now: datetime) -> dict | None:

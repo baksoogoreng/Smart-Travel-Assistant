@@ -16,6 +16,10 @@ public class FreeTimeSession {
     public double meetingLng;
     public String meetingName;
     public Long radiusM;
+    /** Foto & catatan titik kumpul dari organizer (di-pin di Jadwal & chat). */
+    public String meetingPhotoUrl;
+    public String meetingNote;
+    public String meetingMessageId;
     public boolean active;
     public String createdBy;
 
@@ -29,6 +33,10 @@ public class FreeTimeSession {
     @Exclude
     public boolean isRunning() {
         return active && Instant.now().isBefore(end());
+    }
+
+    public boolean hasMeetingInfo() {
+        return (meetingPhotoUrl != null && !meetingPhotoUrl.isEmpty()) || (meetingNote != null && !meetingNote.isEmpty());
     }
 
     public long secondsLeft() {

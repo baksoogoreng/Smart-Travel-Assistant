@@ -125,6 +125,9 @@ public final class LiveVoiceManager {
                     engine.setChannelProfile(Constants.CHANNEL_PROFILE_COMMUNICATION);
                     engine.enableAudio();
                 }
+                // Dengar saja: mic HP tidak dibuka selama tidak bicara, supaya MediaRecorder
+                // (voice message biasa di chat) tetap bisa merekam walau Live menyala.
+                engine.enableLocalAudio(false);
                 engine.muteLocalAudioStream(true);
                 ChannelMediaOptions opts = new ChannelMediaOptions();
                 opts.channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION;
@@ -141,9 +144,10 @@ public final class LiveVoiceManager {
         }, err -> cb.onResult(false, err));
     }
 
-    /** Mulai bicara: unmute + rekam lokal ke file (untuk versi tersimpan). */
+    /** Mulai bicara: buka mic + unmute + rekam lokal ke file (untuk versi tersimpan). */
     public boolean startTalking() {
         if (engine == null) return false;
+        engine.enableLocalAudio(true);
         recording = new File(app.getCacheDir(), "live_" + System.currentTimeMillis() + ".aac");
         AudioRecordingConfiguration cfg = new AudioRecordingConfiguration();
         cfg.filePath = recording.getAbsolutePath();
@@ -159,6 +163,7 @@ public final class LiveVoiceManager {
         if (engine == null) return null;
         engine.muteLocalAudioStream(true);
         engine.stopAudioRecording();
+        engine.enableLocalAudio(false); // lepas mic lagi
         File f = recording;
         recording = null;
         return f != null && f.exists() && f.length() > 1024 ? f : null;

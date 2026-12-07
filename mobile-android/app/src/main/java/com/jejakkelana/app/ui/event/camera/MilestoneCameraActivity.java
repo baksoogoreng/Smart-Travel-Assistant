@@ -44,7 +44,6 @@ import com.jejakkelana.app.data.remote.ApiClient;
 import com.jejakkelana.app.data.remote.ApiError;
 import com.jejakkelana.app.data.remote.CloudinaryUploader;
 import com.jejakkelana.app.data.remote.dto.Dto;
-import com.jejakkelana.app.data.repository.EventWrites;
 import com.jejakkelana.app.data.repository.Fs;
 import com.jejakkelana.app.databinding.ActivityMilestoneCameraBinding;
 import com.jejakkelana.app.databinding.ItemFrameChoiceBinding;
@@ -557,8 +556,8 @@ public class MilestoneCameraActivity extends AppCompatActivity {
                     p.put("lng", location.getLongitude());
                 }
                 com.google.firebase.firestore.DocumentReference ref = Fs.photos(eventId).document();
+                // Hanya masuk album. Ke chat cukup lewat tombol "Bagikan ke chat" di story/album.
                 ref.set(p);
-                EventWrites.sendPhoto(eventId, url, ref.getId(), caption);
                 Ui.toast(app, R.string.album_uploaded);
             }
 

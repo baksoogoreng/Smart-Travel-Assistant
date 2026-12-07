@@ -145,6 +145,27 @@
                         android:maxLength="120" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/datesLayout"
+                    style="@style/Widget.Jk.FormField"
+                    android:hint="@string/create_dates"
+                    app:startIconDrawable="@drawable/ic_calendar">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/dates"
+                        style="@style/Widget.Jk.AuthInput"
+                        android:focusable="false"
+                        android:inputType="none" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/datesHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/info_dates_hint"
+                    android:textAppearance="@style/TextAppearance.Jk.Caption" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/save"
                     android:layout_width="match_parent"

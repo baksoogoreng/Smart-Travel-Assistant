@@ -104,6 +104,10 @@ Semua respons Event memakai bentuk `EventOut`:
 | `POST /events` | `{name, destination, timezone, startDate, endDate}` (tanggal `YYYY-MM-DD` lokal) | `201 EventOut` | Semua user |
 | `POST /events/join` | `{code}` (huruf kecil/strip diabaikan) | `{event: EventOut, alreadyMember}` | Semua user |
 | `POST /events/{id}/extend` | `{endDate}` | `EventOut` | Organizer, belum arsip |
+| `PUT /events/{id}/dates` | `{startDate, endDate}` | `EventOut + outOfRangeItems` | Organizer, belum arsip. Tanggal mulai terkunci kalau Event sudah berjalan; tanggal selesai harus belum lewat. Item itinerary di luar tanggal baru tidak dihapus server (app menandai merah, organizer menghapus) |
+| `PUT /events/{id}/members/{uid}/role` | `{role: organizer\|member}` | `EventOut` | Organizer utama saja. Menjadikan anggota co-organizer / kembali member. Navigasi organizer tidak berubah |
+| `PUT /events/{id}/nav-organizer` | `{uid?}` | `EventOut` | Organizer utama saja. Tujuan "Ke lokasi organizer" anggota (`navOrganizerId`, harus organizer); `uid` kosong = kembali ke organizer utama |
+| `PUT /events/{id}/freetime/{sid}/meeting` | `{photoUrl?, note?}` | `FreeTimeOut` | Organizer, sesi aktif. Ganti/hapus foto & catatan titik kumpul; pesan lama di chat dihapus, yang baru dikirim (`meetingPoint: true`). Juga bisa diisi saat mulai: `meetingPhotoUrl`, `meetingNote` di `POST .../freetime` |
 | `POST /events/{id}/end` | – | `EventOut` (status `archived`) | Organizer, belum arsip |
 | `DELETE /events/{id}` | – | `204` | Organizer |
 | `DELETE /events/{id}/members/{uid}` | – | `204` | Diri sendiri (keluar) atau organizer (mengeluarkan) |
@@ -267,7 +271,7 @@ Topic: `event_{eventId}`. Payload **hanya ID & tipe**; ambil detail dari Firesto
 | `itinerary` | `change`, `itemId`, `messageId` | Item hari ini berubah saat Event berlangsung |
 | `freetime` | `action` (start/end/remind), `sessionId` | Free time dimulai/diakhiri; `remind` = organizer mengingatkan (abaikan kalau sudah check-in) |
 | `sos` | `action` (new/resolved), `alertId`, `messageId`, `senderId` | SOS baru (prioritas tinggi) / ditandai aman |
-| `event` | `change` (extended/ended/deleted), `messageId?` | Event diperpanjang/diakhiri/dihapus |
+| `event` | `change` (extended/dates/organizer/nav_organizer/ended/deleted), `messageId?` | Event diperpanjang/diubah tanggalnya/ganti organizer utama/diakhiri/dihapus |
 
 Semua payload juga berisi `eventId`.
 
@@ -280,6 +284,9 @@ Pesan `type: "system"` di `events/{id}/messages` disimpan sebagai `systemCode` +
 | `member_joined` | `name` | Server (join) |
 | `member_left` / `member_removed` | `name` | Server |
 | `event_extended` | `endDate` | Server |
+| `event_dates_changed` | `startDate`, `endDate` | Server |
+| `organizer_added` / `organizer_removed` | `name` | Server |
+| `nav_organizer_changed` | `name` | Server |
 | `event_ended` | – | Server |
 | `freetime_started` | `minutes`, `meetingName`, `endAt`, `sessionId` | Server |
 | `freetime_ended` | `returned`, `total`, `sessionId` | Server |
