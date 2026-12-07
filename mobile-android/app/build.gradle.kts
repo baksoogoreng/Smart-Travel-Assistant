@@ -11,7 +11,7 @@ val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
-val remoteApiUrl = "https://api.example.com/" // GANTI dengan domain VPS / URL Render
+val remoteApiUrl = "https://api.chozy.id/" // GANTI dengan domain VPS / URL Render
 val debugApiUrl: String = localProps.getProperty("api.baseUrl.debug", remoteApiUrl)
 
 android {
@@ -28,7 +28,13 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Hanya menyertakan native library ARM64
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
     }
+
 
     buildTypes {
         debug {
