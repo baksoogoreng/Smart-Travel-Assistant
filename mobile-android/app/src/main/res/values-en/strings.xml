@@ -377,7 +377,6 @@
     <string name="chat_attach_announcement_off">Cancel announcement mode</string>
     <string name="chat_uploading">Uploading…</string>
     <string name="chat_record_failed">Couldn\'t record. Try again.</string>
-    <string name="chat_record_too_short">Hold the mic button to record a voice message.</string>
     <string name="chat_record_cancelled">Recording cancelled.</string>
     <string name="chat_copy">Copy text</string>
     <string name="chat_pin">Pin to top</string>
@@ -663,8 +662,10 @@
     <string name="camera_frame_delete_title">Delete frame?</string>
     <string name="camera_frame_delete_message">Frame \"%1$s\" will be removed for all members. Photos already taken stay the same.</string>
     <string name="camera_frame_loading">Frame is still loading, try again in a moment</string>
+    <string name="chat_record_silent">The mic picked up no sound (another app may be using it). Try again.</string>
 
-    <!-- v0.11: edit tanggal Event, serah organizer, pilih lokasi di peta -->
+    <!-- ===== Ditambah langsung di strings.xml (disinkronkan) ===== -->
+    <string name="chat_record_too_short">Hold the mic button to record a voice message.</string>
     <string name="info_dates_hint">Dates can move earlier or later. Itinerary items outside the new dates turn red and must be deleted.</string>
     <string name="info_dates_hint_ongoing">The Event has started: the start date is locked, but you can still change the end date. Items outside the new dates turn red.</string>
     <string name="info_dates_start_locked">The Event has started, so the start date can\'t change.</string>

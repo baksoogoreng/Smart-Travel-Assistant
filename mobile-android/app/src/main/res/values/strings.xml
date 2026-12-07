@@ -378,7 +378,6 @@
     <string name="chat_attach_announcement_off">Batalkan mode pengumuman</string>
     <string name="chat_uploading">Mengunggah…</string>
     <string name="chat_record_failed">Gagal merekam. Coba lagi.</string>
-    <string name="chat_record_too_short">Tahan tombol mic untuk merekam voice message.</string>
     <string name="chat_record_cancelled">Rekaman dibatalkan.</string>
     <string name="chat_copy">Salin teks</string>
     <string name="chat_pin">Pin di atas chat</string>
@@ -664,8 +663,10 @@
     <string name="camera_frame_delete_title">Hapus frame?</string>
     <string name="camera_frame_delete_message">Frame \"%1$s\" akan hilang untuk semua anggota. Foto yang sudah diambil tidak berubah.</string>
     <string name="camera_frame_loading">Frame masih dimuat, coba lagi sebentar</string>
+    <string name="chat_record_silent">Mic tidak menangkap suara (mungkin sedang dipakai aplikasi lain). Coba lagi.</string>
 
-    <!-- v0.11: edit tanggal Event, serah organizer, pilih lokasi di peta -->
+    <!-- ===== Ditambah langsung di strings.xml (disinkronkan) ===== -->
+    <string name="chat_record_too_short">Tahan tombol mic untuk merekam voice message.</string>
     <string name="info_dates_hint">Tanggal bisa dimajukan atau dimundurkan. Item itinerary di luar tanggal baru akan ditandai merah dan harus dihapus.</string>
     <string name="info_dates_hint_ongoing">Event sudah berjalan: tanggal mulai terkunci, tanggal selesai masih bisa diubah. Item di luar tanggal baru akan ditandai merah.</string>
     <string name="info_dates_start_locked">Event sudah berjalan, tanggal mulai tidak bisa diubah.</string>

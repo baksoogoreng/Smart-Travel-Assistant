@@ -120,6 +120,7 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         @Override
         public void run() {
             if (b == null || recorder == null) return;
+            recorder.sample();
             long ms = recorder.elapsedMs();
             b.recordingTime.setText(Fmt.duration(ms / 1000.0));
             if (ms >= VoiceRecorder.MAX_MS) {
@@ -463,17 +464,16 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
     }
 
     /**
-     * Tombol mic di chat selalu merekam voice message biasa (F5), tidak bergantung pada Live.
-     * Bicara live hanya lewat layar walkie-talkie (F5b). Agora tidak memegang mic selama tidak ada
-     * yang bicara (LiveVoiceManager), jadi MediaRecorder tetap bisa dipakai walau Live menyala.
+     * Tombol mic di chat selalu merekam voice message biasa (F5); bicara live hanya lewat layar
+     * walkie-talkie (F5b). Kalau Live sedang tersambung, perekaman lewat Agora (mic tidak dikirim)
+     * supaya tidak berebut mic dengan MediaRecorder; ini penyebab VN dulu sering gagal/hening.
      */
     private void startRecording() {
         b.micButton.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).start();
         Ui.show(b.recordingBar, true);
         b.recordingTime.setText(Fmt.duration(0));
-        // pastikan Agora (Live) tidak memegang mic
-        LiveVoiceManager.get(requireContext()).releaseMic();
-        recorder = new VoiceRecorder(requireContext());
+        // Live tersambung → rekam lewat Agora; selain itu MediaRecorder (lihat VoiceRecorder)
+        recorder = new VoiceRecorder(requireContext(), vm.eventId());
         if (!recorder.start()) {
             recorder = null;
             resetMicUi();
@@ -494,6 +494,7 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         File file = null;
         if (cancel) recorder.cancel();
         else file = recorder.stop();
+        boolean silent = recorder.wasSilent();
         recorder = null;
         resetMicUi();
         if (cancel) {
@@ -502,7 +503,8 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         }
         if (file == null) {
             // tap singkat: beri tahu cara merekam, jangan diam saja
-            Ui.toast(requireContext(), tooShort ? R.string.chat_record_too_short : R.string.chat_record_failed);
+            Ui.toast(requireContext(), tooShort ? R.string.chat_record_too_short
+                    : silent ? R.string.chat_record_silent : R.string.chat_record_failed);
             return;
         }
         uploadVoice(file, seconds);

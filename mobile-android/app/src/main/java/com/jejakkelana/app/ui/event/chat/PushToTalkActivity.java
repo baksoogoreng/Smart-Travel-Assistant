@@ -73,6 +73,7 @@ public class PushToTalkActivity extends AppCompatActivity {
         @Override
         public void run() {
             if (!talking) return;
+            if (recorder != null) recorder.sample();
             long ms = System.currentTimeMillis() - startedAt;
             b.timer.setText(Fmt.duration(ms / 1000.0));
             b.ring.setProgressCompat((int) Math.min(60, ms / 1000), true);
@@ -213,7 +214,7 @@ public class PushToTalkActivity extends AppCompatActivity {
                 onTalkingStarted();
             });
         } else {
-            recorder = new VoiceRecorder(this);
+            recorder = new VoiceRecorder(this, eventId);
             if (!recorder.start()) {
                 Ui.toast(this, R.string.chat_record_failed);
                 recorder = null;

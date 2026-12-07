@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Versi dokumen | 0.10 (draft) |
+| Versi dokumen | 0.11 (draft) |
 | Tanggal | 1 Desember 2026 |
 | Tim | 2 orang |
 | Timeline | 7 hari (1 minggu) |
@@ -56,6 +56,7 @@
 - **Teks AI:** respons Gemini dibersihkan server (tanpa markdown, emoji, huruf bergaya Unicode; nama lokal ditulis Latin) supaya tampil dengan font Inter.
 - **Album ≠ chat:** foto dari kamera hanya masuk album; ke chat hanya kalau dibagikan manual dari story/album.
 - **Voice message lepas dari Live:** tombol mic di chat selalu merekam voice message biasa (F5), tidak perlu bicara live dulu. Bicara live hanya dari layar walkie-talkie. Agora hanya membuka mic saat sedang bicara, dan koneksi live dilepas saat walkie-talkie ditutup kalau toggle Dengar Live mati.
+- **Perekaman voice message (fix):** selama Live tersambung, voice message direkam lewat Agora (mic tidak dikirim ke channel), bukan MediaRecorder, supaya tidak berebut mic (penyebab VN sering gagal/hening sampai PTT dipakai dulu). Rekaman PTT & VN hanya berisi suara mic sendiri. Rekaman yang hening total tidak dikirim dan user diberi tahu.
 
 ---
 
@@ -235,6 +236,7 @@ Semua fitur di plan tetap masuk, tapi dibuat dalam versi yang realistis untuk 1 
 - Audio diunggah ke Cloudinary, pesan bertipe `voice` disimpan di chat, lalu push notification dikirim.
 - Diputar langsung di bubble chat (play/pause, durasi, progress) dan bisa diulang kapan saja.
 - Indikator "didengar oleh N orang".
+- Perekaman: MediaRecorder saat Live mati; lewat Agora saat Live tersambung (satu pemegang mic). Rekaman hening total ditolak.
 - *Bukan* live streaming audio. Pesan tetap sampai walaupun penerima sedang offline, lalu diputar setelah ia online.
 
 ### F5b. Live Push-to-Talk (hybrid) — *stretch goal*

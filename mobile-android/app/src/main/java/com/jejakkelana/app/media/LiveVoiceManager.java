@@ -158,12 +158,50 @@ public final class LiveVoiceManager {
         opts.publishMicrophoneTrack = true;
         engine.updateChannelMediaOptions(opts);
         recording = new File(app.getCacheDir(), "live_" + System.currentTimeMillis() + ".aac");
-        AudioRecordingConfiguration cfg = new AudioRecordingConfiguration();
-        cfg.filePath = recording.getAbsolutePath();
-        int rc = engine.startAudioRecording(cfg);
+        int rc = engine.startAudioRecording(recordingConfig(recording));
         if (rc != 0) Log.w(TAG, "startAudioRecording = " + rc);
         engine.muteLocalAudioStream(false);
         return true;
+    }
+
+    /**
+     * Rekam voice message BIASA lewat Agora saat Live tersambung (mic tidak dikirim ke channel).
+     * Selama tersambung ke channel, Agora memegang sesi audio HP: MediaRecorder sering gagal start
+     * atau hanya merekam hening (Android memberi mic ke aplikasi mode komunikasi). Jalur ini sama
+     * dengan push-to-talk yang selalu berhasil. Return false kalau Live tidak tersambung/gagal.
+     */
+    public boolean startLocalRecording(String eventId) {
+        if (engine == null || recording != null || !isConnected(eventId)) return false;
+        engine.muteLocalAudioStream(true);
+        ChannelMediaOptions opts = new ChannelMediaOptions();
+        opts.publishMicrophoneTrack = false;
+        engine.updateChannelMediaOptions(opts);
+        engine.enableLocalAudio(true);
+        recording = new File(app.getCacheDir(), "voice_" + System.currentTimeMillis() + ".aac");
+        int rc = engine.startAudioRecording(recordingConfig(recording));
+        if (rc != 0) {
+            Log.w(TAG, "startAudioRecording (VN) = " + rc);
+            recording = null;
+            releaseMic();
+            return false;
+        }
+        return true;
+    }
+
+    /** Hentikan rekaman VN lewat Agora. Return file (atau null kalau kosong/gagal). */
+    @Nullable
+    public File stopLocalRecording() {
+        return stopTalking();
+    }
+
+    /** Hanya suara mic sendiri (bukan suara anggota lain yang sedang live). */
+    private static AudioRecordingConfiguration recordingConfig(File f) {
+        AudioRecordingConfiguration cfg = new AudioRecordingConfiguration();
+        cfg.filePath = f.getAbsolutePath();
+        cfg.fileRecordOption = Constants.AUDIO_FILE_RECORDING_MIC;
+        cfg.quality = Constants.AUDIO_RECORDING_QUALITY_MEDIUM;
+        cfg.sampleRate = 32000;
+        return cfg;
     }
 
     /** Berhenti bicara. Return file rekaman (atau null). */
