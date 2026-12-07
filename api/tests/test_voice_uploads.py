@@ -40,6 +40,8 @@ def test_upload_signature(client, set_env, now, make_event):
         f"allowed_formats={s['allowedFormats']}&folder={s['folder']}&timestamp={s['timestamp']}secret".encode()
     ).hexdigest()
     assert s["signature"] == expected and s["timestamp"] == int(now.value.timestamp())
+    # .m4a dari MediaRecorder dideteksi Cloudinary sebagai "mp4"
+    assert "mp4" in s["allowedFormats"].split(",") and "aac" in s["allowedFormats"].split(",")
 
     assert client.post("/uploads/signature", json={"kind": "photo"}, headers=auth("dimas")).json()["detail"]["code"] == "EVENT_ID_REQUIRED"
     assert client.post("/uploads/signature", json={"kind": "photo", "eventId": eid}, headers=auth("x")).status_code == 403

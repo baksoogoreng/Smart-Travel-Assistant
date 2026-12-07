@@ -12,7 +12,9 @@ from app.core.config import get_settings
 KINDS = {
     # kind: (resource_type, allowed_formats)
     "photo": ("image", "jpg,jpeg,png,webp,heic"),
-    "voice": ("video", "m4a,aac,mp3,ogg,opus,wav"),  # Cloudinary menyimpan audio sebagai resource "video"
+    # Cloudinary menyimpan audio sebagai resource "video". File .m4a dari MediaRecorder Android dikenali
+    # Cloudinary sebagai format "mp4" (wadah MPEG-4), jadi mp4 wajib ada; tanpa itu upload ditolak 400.
+    "voice": ("video", "m4a,mp4,aac,mp3,ogg,opus,wav"),
     "avatar": ("image", "jpg,jpeg,png,webp"),
     "frame": ("image", "png,webp"),  # frame foto kustom organizer: PNG/WebP transparan 4:5
 }

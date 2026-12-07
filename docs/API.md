@@ -251,7 +251,7 @@ Join channel Agora `channel` dengan `uid` & `token`. Minta token baru sebelum `e
 | `kind` | `eventId` | Siapa | Folder | Format |
 |---|---|---|---|---|
 | `photo` | wajib | anggota, Event belum arsip | `<root>/events/{id}/photos` | jpg, jpeg, png, webp, heic |
-| `voice` | wajib | anggota, Event belum arsip | `<root>/events/{id}/voices` | m4a, aac, mp3, ogg, opus, wav |
+| `voice` | wajib | anggota, Event belum arsip | `<root>/events/{id}/voices` | m4a, **mp4** (m4a dideteksi Cloudinary sebagai mp4), aac, mp3, ogg, opus, wav |
 | `frame` | wajib | **organizer**, Event belum arsip (`403 ORGANIZER_ONLY` kalau bukan) | `<root>/events/{id}/frames` | png, webp (transparan) |
 | `avatar` | – | user sendiri | `<root>/users/{uid}` | jpg, jpeg, png, webp |
 
