@@ -172,11 +172,15 @@ public final class LiveVoiceManager {
      */
     public boolean startLocalRecording(String eventId) {
         if (engine == null || recording != null || !isConnected(eventId)) return false;
+        // Agora 4.x hanya membuka mic kalau track mic dipublikasikan (publish=false → AudioRecord
+        // tidak pernah start, file kosong; terbukti di logcat 7 Des). Jadi publish tapi di-mute dulu:
+        // mute hanya menghentikan pengiriman, mic tetap merekam ke file. Anggota lain tidak mendengar.
         engine.muteLocalAudioStream(true);
-        ChannelMediaOptions opts = new ChannelMediaOptions();
-        opts.publishMicrophoneTrack = false;
-        engine.updateChannelMediaOptions(opts);
         engine.enableLocalAudio(true);
+        ChannelMediaOptions opts = new ChannelMediaOptions();
+        opts.publishMicrophoneTrack = true;
+        engine.updateChannelMediaOptions(opts);
+        engine.muteLocalAudioStream(true);
         recording = new File(app.getCacheDir(), "voice_" + System.currentTimeMillis() + ".aac");
         int rc = engine.startAudioRecording(recordingConfig(recording));
         if (rc != 0) {
@@ -212,6 +216,7 @@ public final class LiveVoiceManager {
         File f = recording;
         recording = null;
         releaseMic();
+        Log.i(TAG, "rekaman selesai: " + (f == null ? "null" : f.getName() + " " + f.length() + " byte"));
         return f != null && f.exists() && f.length() > 1024 ? f : null;
     }
 
