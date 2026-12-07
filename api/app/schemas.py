@@ -121,6 +121,18 @@ class StartFreeTimeIn(BaseModel):
     meetingNote: str | None = Field(default=None, max_length=300, description="Catatan titik kumpul, misal 'depan lampion merah'")
 
 
+class FrameIn(BaseModel):
+    """Frame foto kustom (gambar transparan yang sudah diunggah ke Cloudinary)."""
+    name: str = Field(min_length=1, max_length=40)
+    imageUrl: str = Field(pattern=CLOUDINARY_URL)
+
+
+class FrameOut(BaseModel):
+    id: str
+    name: str
+    imageUrl: str
+
+
 class MeetingInfoIn(BaseModel):
     """Ganti foto & catatan titik kumpul sesi aktif. Kirim null untuk menghapus."""
     photoUrl: str | None = Field(default=None, pattern=CLOUDINARY_URL)

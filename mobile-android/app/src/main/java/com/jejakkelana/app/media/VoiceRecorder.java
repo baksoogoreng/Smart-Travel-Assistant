@@ -23,11 +23,19 @@ public class VoiceRecorder {
         this.context = context.getApplicationContext();
     }
 
+    /**
+     * Mulai merekam. Coba sumber MIC dulu; kalau gagal (beberapa HP menolak MIC saat audio
+     * dalam mode komunikasi, mis. Live menyala) coba VOICE_COMMUNICATION.
+     */
     public boolean start() {
+        return start(MediaRecorder.AudioSource.MIC) || start(MediaRecorder.AudioSource.VOICE_COMMUNICATION);
+    }
+
+    private boolean start(int source) {
         try {
             file = new File(context.getCacheDir(), "voice_" + System.currentTimeMillis() + ".m4a");
             recorder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? new MediaRecorder(context) : new MediaRecorder();
-            recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+            recorder.setAudioSource(source);
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
             recorder.setAudioEncodingBitRate(64_000);
@@ -39,7 +47,12 @@ public class VoiceRecorder {
             startedAt = SystemClock.elapsedRealtime();
             return true;
         } catch (Exception e) {
+            android.util.Log.w("VoiceRecorder", "start(" + source + ") gagal", e);
             release();
+            if (file != null) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
             return false;
         }
     }

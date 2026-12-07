@@ -653,7 +653,7 @@
     <string name="album_add_gallery_short">From gallery</string>
     <string name="camera_frame_add">Add</string>
     <string name="camera_frame_add_title">New photo frame</string>
-    <string name="camera_frame_add_hint">Pick a PNG/WebP image with a transparent background, 4:5 ratio (1080×1350 px recommended, max 5 MB). Transparent areas show the photo. Every member can use this frame.</string>
+    <string name="camera_frame_add_hint">Pick a PNG/WebP image with a transparent background, matching the camera screen ratio, e.g. 346×616 (export at 3x: 1038×1848 px, max 5 MB). Transparent areas show the photo. Every member can use this frame.</string>
     <string name="camera_frame_pick">Choose image</string>
     <string name="camera_frame_name">Frame name</string>
     <string name="camera_frame_default_name">Event frame</string>

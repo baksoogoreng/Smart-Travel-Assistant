@@ -47,12 +47,18 @@ public final class FrameRenderer {
         return out;
     }
 
-    /** Frame kustom organizer: foto di-crop 4:5 lalu gambar frame (transparan) ditimpa penuh 1080×1350. */
+    /**
+     * Frame kustom organizer: hasil mengikuti rasio gambar frame (mis. 346×616 → 1080×1923), foto di-crop
+     * ke rasio itu lalu frame (transparan) ditimpa penuh. Tinggi dibatasi 9:21 supaya tidak ekstrem.
+     */
     public static Bitmap overlay(Bitmap photo, Bitmap frame) {
-        Bitmap out = plain(photo);
+        float ratio = frame.getWidth() > 0 ? (float) frame.getHeight() / frame.getWidth() : (float) H / W;
+        int h = Math.round(W * Math.max(0.5f, Math.min(ratio, 21f / 9f)));
+        Bitmap out = Bitmap.createBitmap(W, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
+        drawCover(c, photo, new RectF(0, 0, W, h), 0);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        c.drawBitmap(frame, null, new RectF(0, 0, W, H), p);
+        c.drawBitmap(frame, null, new RectF(0, 0, W, h), p);
         return out;
     }
 

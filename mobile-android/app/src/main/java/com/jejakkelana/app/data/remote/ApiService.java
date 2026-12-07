@@ -60,6 +60,12 @@ public interface ApiService {
     @POST("events/{id}/freetime")
     Call<Dto.FreeTimeOut> startFreeTime(@Path("id") String eventId, @Body Dto.StartFreeTimeIn body);
 
+    @POST("events/{id}/frames")
+    Call<Dto.FrameOut> addFrame(@Path("id") String eventId, @Body Dto.FrameIn body);
+
+    @DELETE("events/{id}/frames/{fid}")
+    Call<Void> deleteFrame(@Path("id") String eventId, @Path("fid") String frameId);
+
     @PUT("events/{id}/freetime/{sid}/meeting")
     Call<Dto.FreeTimeOut> updateMeetingInfo(@Path("id") String eventId, @Path("sid") String sessionId,
                                             @Body Dto.MeetingInfoIn body);

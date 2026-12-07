@@ -107,6 +107,8 @@ Semua respons Event memakai bentuk `EventOut`:
 | `PUT /events/{id}/dates` | `{startDate, endDate}` | `EventOut + outOfRangeItems` | Organizer, belum arsip. Tanggal mulai terkunci kalau Event sudah berjalan; tanggal selesai harus belum lewat. Item itinerary di luar tanggal baru tidak dihapus server (app menandai merah, organizer menghapus) |
 | `PUT /events/{id}/members/{uid}/role` | `{role: organizer\|member}` | `EventOut` | Organizer utama saja. Menjadikan anggota co-organizer / kembali member. Navigasi organizer tidak berubah |
 | `PUT /events/{id}/nav-organizer` | `{uid?}` | `EventOut` | Organizer utama saja. Tujuan "Ke lokasi organizer" anggota (`navOrganizerId`, harus organizer); `uid` kosong = kembali ke organizer utama |
+| `POST /events/{id}/frames` | `{name, imageUrl}` | `{id, name, imageUrl}` | Organizer, belum arsip. Simpan frame foto kustom (gambar sudah di Cloudinary). Rasio hasil foto mengikuti rasio gambar frame |
+| `DELETE /events/{id}/frames/{fid}` | – | 204 | Organizer. Hapus frame kustom |
 | `PUT /events/{id}/freetime/{sid}/meeting` | `{photoUrl?, note?}` | `FreeTimeOut` | Organizer, sesi aktif. Ganti/hapus foto & catatan titik kumpul; pesan lama di chat dihapus, yang baru dikirim (`meetingPoint: true`). Juga bisa diisi saat mulai: `meetingPhotoUrl`, `meetingNote` di `POST .../freetime` |
 | `POST /events/{id}/end` | – | `EventOut` (status `archived`) | Organizer, belum arsip |
 | `DELETE /events/{id}` | – | `204` | Organizer |

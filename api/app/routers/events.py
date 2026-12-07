@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, Query, Response, status
+from google.cloud.firestore import SERVER_TIMESTAMP
 
 from app.core import clock
 from app.core.auth import CurrentUser, get_current_user
@@ -9,6 +10,8 @@ from app.schemas import (
     CreateEventIn,
     EventOut,
     ExtendEventIn,
+    FrameIn,
+    FrameOut,
     FreeTimeOut,
     JoinEventIn,
     JoinEventOut,
@@ -74,6 +77,23 @@ def set_member_role(
     now = clock.now()
     event = lifecycle.set_member_role(db, push, user, event_id, member_id, body.role, now)
     return ev.event_out(event, now, ev.ORGANIZER)
+
+
+@router.post("/{event_id}/frames", response_model=FrameOut, status_code=status.HTTP_201_CREATED)
+def add_frame(event_id: str, body: FrameIn, user: CurrentUser = Depends(get_current_user), db=Depends(get_db)):
+    """Organizer menambah frame foto kustom untuk kamera milestone."""
+    event, _ = ev.require_organizer(db, event_id, user.uid)
+    ev.require_not_archived(event, clock.now())
+    ref = ev.event_ref(db, event_id).collection("frames").document()
+    ref.set({"name": body.name.strip(), "imageUrl": body.imageUrl, "createdBy": user.uid, "createdAt": SERVER_TIMESTAMP})
+    return {"id": ref.id, "name": body.name.strip(), "imageUrl": body.imageUrl}
+
+
+@router.delete("/{event_id}/frames/{frame_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_frame(event_id: str, frame_id: str, user: CurrentUser = Depends(get_current_user), db=Depends(get_db)):
+    ev.require_organizer(db, event_id, user.uid)
+    ev.event_ref(db, event_id).collection("frames").document(frame_id).delete()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.put("/{event_id}/nav-organizer", response_model=EventOut)

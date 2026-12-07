@@ -654,7 +654,7 @@
     <string name="album_add_gallery_short">Dari galeri</string>
     <string name="camera_frame_add">Tambah</string>
     <string name="camera_frame_add_title">Frame foto baru</string>
-    <string name="camera_frame_add_hint">Pilih gambar PNG/WebP berlatar transparan, rasio 4:5 (disarankan 1080×1350 px, maks 5 MB). Bagian transparan akan diisi foto. Frame ini bisa dipakai semua anggota.</string>
+    <string name="camera_frame_add_hint">Pilih gambar PNG/WebP berlatar transparan, sesuai rasio layar kamera, mis. 346×616 (disarankan resolusi 3x: 1038×1848 px, maks 5 MB). Bagian transparan akan diisi foto. Frame ini bisa dipakai semua anggota.</string>
     <string name="camera_frame_pick">Pilih gambar</string>
     <string name="camera_frame_name">Nama frame</string>
     <string name="camera_frame_default_name">Frame Event</string>

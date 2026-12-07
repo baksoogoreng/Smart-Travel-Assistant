@@ -167,6 +167,22 @@ public final class Dto {
         public String meetingNote;
     }
 
+    public static class FrameIn {
+        public String name;
+        public String imageUrl;
+
+        public FrameIn(String name, String imageUrl) {
+            this.name = name;
+            this.imageUrl = imageUrl;
+        }
+    }
+
+    public static class FrameOut {
+        public String id;
+        public String name;
+        public String imageUrl;
+    }
+
     /** Foto & catatan titik kumpul (null = hapus). */
     public static class MeetingInfoIn {
         public String photoUrl;

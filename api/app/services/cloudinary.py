@@ -39,8 +39,9 @@ def build_signature(kind: str, uid: str, event_id: str | None, now: datetime) ->
         "timestamp": int(now.timestamp()),
     }
 
-    if kind == "voice":
-        params["eager"] = "e_volume:200"
+    # Volume voice dikeraskan lewat URL (e_volume di CloudinaryUploader Android), bukan `eager`:
+    # setiap parameter yang ditandatangani wajib dikirim app persis sama, kalau tidak Cloudinary
+    # menolak upload dengan "Invalid Signature".
 
     result = {
         "uploadUrl": f"https://api.cloudinary.com/v1_1/{s.cloudinary_cloud_name}/{resource_type}/upload",
@@ -52,8 +53,5 @@ def build_signature(kind: str, uid: str, event_id: str | None, now: datetime) ->
         "allowedFormats": allowed_formats,
         "signature": sign(params, s.cloudinary_api_secret),
     }
-
-    if kind == "voice":
-        result["eager"] = params["eager"]
 
     return result

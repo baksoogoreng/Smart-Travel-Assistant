@@ -183,3 +183,16 @@ def test_co_organizer_and_navigation(client, db, push, make_event):
     res = client.put(role("dimas"), json={"role": "member"}, headers=auth("rani"))
     assert res.json()["navOrganizerId"] is None
     assert db.document(f"events/{eid}/members/dimas").get().to_dict()["role"] == "member"
+
+
+def test_custom_frames(client, db, make_event):
+    eid = make_event(members=("dimas",))["id"]
+    body = {"name": "Tokyo", "imageUrl": "https://res.cloudinary.com/demo/image/upload/v1/f.png"}
+    assert client.post(f"/events/{eid}/frames", json=body, headers=auth("dimas")).status_code == 403
+    assert client.post(f"/events/{eid}/frames", json={**body, "imageUrl": "https://x.com/f.png"}, headers=auth("rani")).status_code == 422
+    res = client.post(f"/events/{eid}/frames", json=body, headers=auth("rani"))
+    assert res.status_code == 201
+    fid = res.json()["id"]
+    assert db.docs(f"events/{eid}/frames")[fid]["createdBy"] == "rani"
+    assert client.delete(f"/events/{eid}/frames/{fid}", headers=auth("rani")).status_code == 204
+    assert fid not in db.docs(f"events/{eid}/frames")

@@ -434,6 +434,8 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
                         micPermission.launch(Manifest.permission.RECORD_AUDIO);
                         return true;
                     }
+                    // jangan biarkan parent (scroll/gesture hub) merebut sentuhan → ACTION_CANCEL
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
                     downX = ev.getRawX();
                     cancelled = false;
                     startRecording();
@@ -469,6 +471,8 @@ public class ChatFragment extends Fragment implements MessageAdapter.Listener {
         b.micButton.animate().scaleX(1.25f).scaleY(1.25f).setDuration(120).start();
         Ui.show(b.recordingBar, true);
         b.recordingTime.setText(Fmt.duration(0));
+        // pastikan Agora (Live) tidak memegang mic
+        LiveVoiceManager.get(requireContext()).releaseMic();
         recorder = new VoiceRecorder(requireContext());
         if (!recorder.start()) {
             recorder = null;

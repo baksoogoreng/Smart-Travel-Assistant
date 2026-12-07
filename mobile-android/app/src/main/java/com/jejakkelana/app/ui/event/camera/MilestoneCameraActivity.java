@@ -356,14 +356,9 @@ public class MilestoneCameraActivity extends AppCompatActivity {
         CloudinaryUploader.upload(CloudinaryUploader.KIND_FRAME, eventId, f, mime, new CloudinaryUploader.Listener() {
             @Override
             public void onUploaded(String url, double d) {
-                Map<String, Object> doc = new HashMap<>();
-                doc.put("name", name);
-                doc.put("imageUrl", url);
-                doc.put("createdBy", Fs.uid());
-                doc.put("createdAt", FieldValue.serverTimestamp());
-                Fs.frames(eventId).document().set(doc)
-                        .addOnSuccessListener(x -> Ui.toast(app, R.string.camera_frame_added))
-                        .addOnFailureListener(e -> Ui.toast(app, R.string.err_upload));
+                // disimpan lewat API (bukan tulis Firestore langsung) supaya tidak bergantung rules client
+                Api.call(ApiClient.get().addFrame(eventId, new Dto.FrameIn(name, url)),
+                        out -> Ui.toast(app, R.string.camera_frame_added), err -> Ui.error(app, err));
             }
 
             @Override
@@ -378,7 +373,8 @@ public class MilestoneCameraActivity extends AppCompatActivity {
                 .setTitle(R.string.camera_frame_delete_title)
                 .setMessage(getString(R.string.camera_frame_delete_message, pf.name))
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.delete, (d, w) -> Fs.frames(eventId).document(pf.id).delete())
+                .setPositiveButton(R.string.delete, (d, w) -> Api.call(ApiClient.get().deleteFrame(eventId, pf.id),
+                        x -> { }, err -> Ui.error(getApplicationContext(), err)))
                 .show();
     }
 

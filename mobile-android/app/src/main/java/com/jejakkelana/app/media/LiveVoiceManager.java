@@ -73,7 +73,11 @@ public final class LiveVoiceManager {
     private final IRtcEngineEventHandler handler = new IRtcEngineEventHandler() {
         @Override
         public void onJoinChannelSuccess(String channel, int uid, int elapsed) {
-            main.post(() -> connected.setValue(true));
+            // pastikan mic tidak dibuka setelah join (enableLocalAudio sebelum join kadang diabaikan)
+            main.post(() -> {
+                if (engine != null && recording == null) releaseMic();
+                connected.setValue(true);
+            });
         }
 
         @Override
@@ -132,7 +136,9 @@ public final class LiveVoiceManager {
                 ChannelMediaOptions opts = new ChannelMediaOptions();
                 opts.channelProfile = Constants.CHANNEL_PROFILE_COMMUNICATION;
                 opts.clientRoleType = Constants.CLIENT_ROLE_BROADCASTER;
-                opts.publishMicrophoneTrack = true;
+                // jangan publish mic saat join: kalau true, Agora langsung menangkap mic dan
+                // MediaRecorder (VN di chat) gagal/bisu sampai ada live talk pertama
+                opts.publishMicrophoneTrack = false;
                 opts.autoSubscribeAudio = true;
                 engine.joinChannel(token.token, token.channel, token.uid, opts);
                 channelEventId = eventId;
@@ -148,6 +154,9 @@ public final class LiveVoiceManager {
     public boolean startTalking() {
         if (engine == null) return false;
         engine.enableLocalAudio(true);
+        ChannelMediaOptions opts = new ChannelMediaOptions();
+        opts.publishMicrophoneTrack = true;
+        engine.updateChannelMediaOptions(opts);
         recording = new File(app.getCacheDir(), "live_" + System.currentTimeMillis() + ".aac");
         AudioRecordingConfiguration cfg = new AudioRecordingConfiguration();
         cfg.filePath = recording.getAbsolutePath();
@@ -161,12 +170,21 @@ public final class LiveVoiceManager {
     @Nullable
     public File stopTalking() {
         if (engine == null) return null;
-        engine.muteLocalAudioStream(true);
         engine.stopAudioRecording();
-        engine.enableLocalAudio(false); // lepas mic lagi
         File f = recording;
         recording = null;
+        releaseMic();
         return f != null && f.exists() && f.length() > 1024 ? f : null;
+    }
+
+    /** Lepas mic HP dari Agora (tetap mendengar). Dipanggil juga sebelum merekam VN biasa. */
+    public void releaseMic() {
+        if (engine == null || recording != null) return;
+        engine.muteLocalAudioStream(true);
+        ChannelMediaOptions opts = new ChannelMediaOptions();
+        opts.publishMicrophoneTrack = false;
+        if (channelEventId != null) engine.updateChannelMediaOptions(opts);
+        engine.enableLocalAudio(false);
     }
 
     public void leave() {
