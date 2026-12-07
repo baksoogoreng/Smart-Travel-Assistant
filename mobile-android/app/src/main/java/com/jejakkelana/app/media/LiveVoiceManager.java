@@ -76,6 +76,7 @@ public final class LiveVoiceManager {
             // pastikan mic tidak dibuka setelah join (enableLocalAudio sebelum join kadang diabaikan)
             main.post(() -> {
                 if (engine != null && recording == null) releaseMic();
+                if (engine != null) engine.setEnableSpeakerphone(true);
                 connected.setValue(true);
             });
         }
@@ -127,7 +128,14 @@ public final class LiveVoiceManager {
                     cfg.mEventHandler = handler;
                     engine = RtcEngine.create(cfg);
                     engine.setChannelProfile(Constants.CHANNEL_PROFILE_COMMUNICATION);
+                    // Walkie-talkie, bukan telepon: skenario GAME_STREAMING memakai volume MEDIA + speaker
+                    // besar. Skenario default (komunikasi) mengalihkan SEMUA suara app (live & voice message)
+                    // ke speaker telinga dengan volume panggilan, sehingga terdengar pelan.
+                    engine.setAudioProfile(Constants.AUDIO_PROFILE_DEFAULT, Constants.AUDIO_SCENARIO_GAME_STREAMING);
+                    engine.setDefaultAudioRoutetoSpeakerphone(true);
                     engine.enableAudio();
+                    // suara anggota lain saat live dikeraskan (100 = asli, maks 400)
+                    engine.adjustPlaybackSignalVolume(250);
                 }
                 // Dengar saja: mic HP tidak dibuka selama tidak bicara, supaya MediaRecorder
                 // (voice message biasa di chat) tetap bisa merekam walau Live menyala.

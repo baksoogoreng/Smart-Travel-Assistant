@@ -72,6 +72,7 @@ public class VoiceRecorder {
             recorder.start();
             startedAt = SystemClock.elapsedRealtime();
             active = true;
+            android.util.Log.i(TAG, "rekam lewat MediaRecorder (sumber " + source + ")");
             return true;
         } catch (Exception e) {
             android.util.Log.w(TAG, "start(" + source + ") gagal", e);
@@ -118,6 +119,8 @@ public class VoiceRecorder {
             if (silent) android.util.Log.w(TAG, "rekaman hening total, mic dipakai aplikasi lain?");
         }
         active = false;
+        android.util.Log.i(TAG, "stop: " + (viaLive ? "agora" : "mediarecorder") + " " + elapsed + "ms, "
+                + (out == null ? "file null" : out.length() + " byte") + ", maxAmp=" + maxAmplitude + ", silent=" + silent);
         if (elapsed < MIN_MS || silent || out == null || !out.exists() || out.length() < 1024) {
             if (out != null) {
                 //noinspection ResultOfMethodCallIgnored

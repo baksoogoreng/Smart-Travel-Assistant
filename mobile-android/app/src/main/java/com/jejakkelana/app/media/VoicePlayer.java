@@ -5,6 +5,8 @@ import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.Nullable;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -36,7 +38,14 @@ public final class VoicePlayer {
     };
 
     private VoicePlayer(Context context) {
-        player = new ExoPlayer.Builder(context.getApplicationContext()).build();
+        // Jalur MEDIA (speaker besar, tombol volume media), bukan jalur panggilan.
+        player = new ExoPlayer.Builder(context.getApplicationContext())
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
+                        .build(), true)
+                .build();
+        player.setVolume(1f);
         player.addListener(new Player.Listener() {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
@@ -55,6 +64,17 @@ public final class VoicePlayer {
                 }
             }
         });
+    }
+
+    /**
+     * Voice di Cloudinary dikeraskan lewat transformasi URL (e_volume). Pesan lama yang belum punya
+     * transformasi ikut dikeraskan saat diputar.
+     */
+    static String louder(String url) {
+        if (url == null || !url.contains("res.cloudinary.com") || !url.contains("/video/upload/") || url.contains("e_volume")) {
+            return url;
+        }
+        return url.replace("/video/upload/", "/video/upload/e_volume:400/");
     }
 
     public static VoicePlayer get(Context context) {
@@ -76,7 +96,7 @@ public final class VoicePlayer {
         }
         currentId = id;
         this.onCompleted = onCompleted;
-        player.setMediaItem(MediaItem.fromUri(url));
+        player.setMediaItem(MediaItem.fromUri(louder(url)));
         player.prepare();
         player.play();
     }

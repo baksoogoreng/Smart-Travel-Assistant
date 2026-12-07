@@ -25,6 +25,7 @@ public class ChatActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); // tombol volume = volume media
         setContentView(R.layout.activity_chat);
         String eventId = getIntent().getStringExtra(EXTRA_EVENT);
         if (eventId == null) {

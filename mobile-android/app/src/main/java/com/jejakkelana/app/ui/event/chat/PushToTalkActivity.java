@@ -96,6 +96,7 @@ public class PushToTalkActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); // tombol volume = volume media
         b = ActivityPushToTalkBinding.inflate(getLayoutInflater());
         setContentView(b.getRoot());
         Ui.padTopForStatusBar(b.headerContent);
