@@ -35,6 +35,9 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
     private final OnClick onClick;
     @Nullable
     private OnClick onLongClick;
+    /** Ketuk label meeting point pada jadwal yang sedang berlangsung -> navigasi. */
+    @Nullable
+    private OnClick onMeeting;
     private ZoneId zone = ZoneId.systemDefault();
     /** Organizer: tampilkan ikon ubah. */
     private boolean editable;
@@ -52,6 +55,10 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
 
     public void setOnLongClick(@Nullable OnClick l) {
         onLongClick = l;
+    }
+
+    public void setOnMeeting(@Nullable OnClick l) {
+        onMeeting = l;
     }
 
     public void setEditable(boolean on) {
@@ -124,9 +131,13 @@ public class ItineraryAdapter extends RecyclerView.Adapter<ItineraryAdapter.VH> 
         Ui.show(h.b.editIcon, editable);
 
         Ui.show(h.b.meeting, it.isMeetingPoint);
+        boolean navMeeting = it.isMeetingPoint && isNow && it.hasLocation() && onMeeting != null && !outOfRange;
         if (it.isMeetingPoint) {
-            h.b.meeting.setText(c.getString(R.string.itin_meeting_point, it.placeName != null ? it.placeName : it.title));
+            String label = c.getString(R.string.itin_meeting_point, it.placeName != null ? it.placeName : it.title);
+            h.b.meeting.setText(navMeeting ? c.getString(R.string.fmt_dot_join, label, c.getString(R.string.meeting_navigate)) : label);
         }
+        h.b.meeting.setOnClickListener(navMeeting ? v -> onMeeting.onItem(it) : null);
+        h.b.meeting.setClickable(navMeeting);
         h.b.tags.removeAllViews();
         List<String> tags = new ArrayList<>();
         if (it.category != null && !"other".equals(it.category)) tags.add(c.getString(Category.label(it.category)));

@@ -724,4 +724,12 @@
     <string name="meeting_pinned_tap">Tap to navigate</string>
     <string name="meeting_navigate">Navigate ›</string>
     <string name="meeting_empty_organizer">Add a photo and a note so members can find the meeting point easily. They\'re sent to the chat and pinned.</string>
+
+    <!-- ===== Peta: kembali ke rombongan, marker destinasi, navigasi ke anggota ===== -->
+    <string name="map_go_meeting">To meeting point</string>
+    <string name="map_go_organizer">To organizer</string>
+    <string name="map_organizer_no_location">location not shared</string>
+    <string name="map_item_title">%1$d · %2$s</string>
+    <string name="map_item_detail">Details</string>
+    <string name="map_member_navigate">Navigate to %1$s</string>
 </resources>

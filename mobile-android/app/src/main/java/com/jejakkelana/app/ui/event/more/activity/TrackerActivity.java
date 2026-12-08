@@ -19,29 +19,22 @@ import com.jejakkelana.app.R;
 import com.jejakkelana.app.data.Prefs;
 import com.jejakkelana.app.data.model.ActivityRecord;
 import com.jejakkelana.app.data.model.Event;
-import com.jejakkelana.app.data.model.FreeTimeSession;
 import com.jejakkelana.app.data.model.ItineraryItem;
 import com.jejakkelana.app.data.model.Member;
-import com.jejakkelana.app.data.model.MemberLocation;
 import com.jejakkelana.app.data.remote.Api;
 import com.jejakkelana.app.data.remote.ApiClient;
 import com.jejakkelana.app.data.repository.Fs;
-import com.jejakkelana.app.data.repository.UserDirectory;
 import com.jejakkelana.app.databinding.ActivityTrackerBinding;
 import com.jejakkelana.app.databinding.ItemMilestoneChipBinding;
 import com.jejakkelana.app.databinding.ViewStatBinding;
 import com.jejakkelana.app.service.TrackingService;
 import com.jejakkelana.app.service.TrackingState;
-import com.jejakkelana.app.ui.common.Avatars;
 import com.jejakkelana.app.ui.common.MapKit;
 import com.jejakkelana.app.ui.common.MapLifecycle;
 import com.jejakkelana.app.ui.common.PageHeader;
 import com.jejakkelana.app.ui.common.Ui;
-import com.jejakkelana.app.ui.event.EventHubActivity;
 import com.jejakkelana.app.ui.event.EventViewModel;
 import com.jejakkelana.app.ui.event.camera.MilestoneCameraActivity;
-import com.jejakkelana.app.ui.event.explore.PlaceRef;
-import com.jejakkelana.app.ui.event.map.MapFragment;
 import com.jejakkelana.app.util.Device;
 import com.jejakkelana.app.util.Fmt;
 import com.jejakkelana.app.util.Geo;
@@ -92,8 +85,6 @@ public class TrackerActivity extends AppCompatActivity {
         vm = new ViewModelProvider(this).get(EventViewModel.class);
         vm.start(eventId);
         b.toggleTracking.setOnClickListener(v -> toggle());
-        b.navMeeting.setOnClickListener(v -> navigateMeeting());
-        b.navOrganizer.setOnClickListener(v -> navigateOrganizer());
 
         MapLifecycle.attach(this, b.map, savedInstanceState);
         MapKit.load(b.map, false, (m, s) -> {
@@ -107,10 +98,6 @@ public class TrackerActivity extends AppCompatActivity {
             loadPrevious();
             render();
         });
-        vm.freeTime().observe(this, s -> bindBackToGroup());
-        vm.locations().observe(this, l -> bindBackToGroup());
-        vm.members().observe(this, l -> bindBackToGroup());
-        UserDirectory.version().observe(this, v -> bindBackToGroup());
         loadRank();
     }
 
@@ -207,7 +194,6 @@ public class TrackerActivity extends AppCompatActivity {
         b.toggleTracking.setIconResource(live ? R.drawable.ic_stop : R.drawable.ic_play_fill);
         b.toggleTracking.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(this, live ? R.color.jk_red : R.color.jk_primary)));
         drawRoute(s, live);
-        bindBackToGroup();
     }
 
     private void stat(ViewStatBinding v, String value, int label) {
@@ -245,54 +231,6 @@ public class TrackerActivity extends AppCompatActivity {
             MapKit.setMe(style, all.get(all.size() - 1));
             MapKit.fit(map, all, Ui.dp(this, 24), false);
         }
-    }
-
-    private void bindBackToGroup() {
-        if (b == null) return;
-        FreeTimeSession s = vm.runningFreeTime();
-        Event e = vm.currentEvent();
-        Ui.show(b.navMeeting, s != null);
-        MemberLocation me = vm.locationOf(Fs.uid());
-        if (s != null && e != null) {
-            String sub = s.meetingName;
-            if (me != null) sub = getString(R.string.fmt_dot_join, sub, Fmt.distance(this, Geo.distanceM(me.lat, me.lng, s.meetingLat, s.meetingLng)));
-            b.navMeetingSub.setText(getString(R.string.fmt_dot_join, sub, getString(R.string.map_nav_meet_at, Fmt.time(this, s.end(), e.zone()))));
-        }
-        String orgId = e == null ? null : e.navTargetId();
-        boolean showOrg = orgId != null && !orgId.equals(Fs.uid());
-        Ui.show(b.navOrganizer, showOrg);
-        if (!showOrg) return;
-        String name = UserDirectory.name(orgId, getString(R.string.role_organizer));
-        Avatars.bind(b.organizerAvatar, orgId, name);
-        b.navOrganizerTitle.setText(getString(R.string.tracker_nav_organizer, name));
-        MemberLocation l = vm.locationOf(orgId);
-        if (l == null || !l.isLive()) {
-            b.navOrganizerSub.setText(R.string.status_detail_never);
-        } else {
-            String d = me != null ? Fmt.distance(this, Geo.distanceM(me.lat, me.lng, l.lat, l.lng)) : "";
-            b.navOrganizerSub.setText(getString(R.string.tracker_organizer_live, d, Fmt.ago(this, l.ageSeconds())));
-        }
-    }
-
-    private void navigateMeeting() {
-        startActivity(EventHubActivity.intent(this, eventId, EventHubActivity.TAB_MAP)
-                .putExtra(EventHubActivity.EXTRA_NAVIGATE_MEETING, true)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-    }
-
-    private void navigateOrganizer() {
-        Event e = vm.currentEvent();
-        if (e == null) return;
-        String orgId = e.navTargetId();
-        MemberLocation l = vm.locationOf(orgId);
-        if (l == null) {
-            Ui.toast(this, R.string.status_detail_never);
-            return;
-        }
-        PlaceRef p = PlaceRef.of("member:" + orgId, UserDirectory.name(orgId, ""), null, l.lat, l.lng, null);
-        startActivity(EventHubActivity.intent(this, eventId, EventHubActivity.TAB_MAP)
-                .putExtra(MapFragment.EXTRA_NAV_TARGET, p)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
     // ---------- mulai / berhenti tracking ----------

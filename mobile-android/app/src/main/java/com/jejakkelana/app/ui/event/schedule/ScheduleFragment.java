@@ -112,6 +112,7 @@ public class ScheduleFragment extends Fragment {
         b.items.setLayoutManager(new LinearLayoutManager(requireContext()));
         b.items.setAdapter(adapter);
         adapter.setOnLongClick(this::itemMenu);
+        adapter.setOnMeeting(this::navigateItemMeeting);
         outAdapter = new ItineraryAdapter(this::onItem).outOfRange();
         outAdapter.setOnLongClick(this::itemMenu);
         outAdapter.setEditable(true);
@@ -364,6 +365,15 @@ public class ScheduleFragment extends Fragment {
         Ui.show(b.meeting.meetingDeletePhoto, hasPhoto);
         b.meeting.meetingPhotoButton.setText(hasPhoto ? R.string.meeting_change_photo : R.string.meeting_add_photo);
         b.meeting.meetingNoteButton.setText(hasNote ? R.string.meeting_edit_note : R.string.meeting_add_note);
+    }
+
+    /** Meeting point dari jadwal yang sedang berlangsung -> navigasi di tab Peta. */
+    private void navigateItemMeeting(ItineraryItem it) {
+        com.jejakkelana.app.ui.event.explore.PlaceRef p = com.jejakkelana.app.ui.event.explore.PlaceRef.of(
+                it.id, it.placeName != null && !it.placeName.isEmpty() ? it.placeName : it.title, it.category, it.lat, it.lng, null);
+        startActivity(EventHubActivity.intent(requireContext(), vm.eventId(), EventHubActivity.TAB_MAP)
+                .putExtra(com.jejakkelana.app.ui.event.map.MapFragment.EXTRA_NAV_TARGET, p)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
     private void navigateMeeting() {

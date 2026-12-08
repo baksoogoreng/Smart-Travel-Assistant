@@ -93,5 +93,7 @@ Semua teks di `values/strings.xml` (ID) dan `values-en/strings.xml` (EN), dibuat
 10. Organizer: Lainnya → Akhiri Event → tab Home (tengah) jadi Rekap (statistik, stories, cerita AI, bagikan).
 11. Chat: tombol bulat melayang di tiap tab, badge belum dibaca; wheel bisa diusap turun.
 12. Pengaturan: ganti bahasa ke English → UI & notifikasi berbahasa Inggris.
+13. Tab Peta (v0.12): ketuk marker bernomor → **Navigasi ke sini**; kartu **Ke titik kumpul / Ke organizer** di atas daftar anggota; organizer tekan lama nama anggota → **Navigasi ke {nama}**.
+14. Jadwal: tandai item yang sedang berlangsung sebagai meeting point → label "📍 Meeting point · … · Navigasi ›" bisa diketuk; kartu **Ke titik kumpul** di Peta ikut memakainya (tanpa free time).
 
 **Tips:** mock location (Developer options) untuk simulasi di destinasi; step counter & kompas hanya di HP fisik; matikan battery optimization (Xiaomi/Oppo/Vivo) kalau push tidak masuk.

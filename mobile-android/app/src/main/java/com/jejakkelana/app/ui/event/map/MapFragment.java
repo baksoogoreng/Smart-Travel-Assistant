@@ -43,13 +43,18 @@ import com.jejakkelana.app.ui.event.explore.PlaceRef;
 import com.jejakkelana.app.util.Fmt;
 import com.jejakkelana.app.util.Geo;
 import com.jejakkelana.app.util.LocationHelper;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.jejakkelana.app.ui.event.explore.PlaceDetailActivity;
 
 import org.maplibre.android.maps.MapLibreMap;
 import org.maplibre.android.maps.Style;
 import org.maplibre.geojson.Feature;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Tab Peta (F6, F7): anggota yang share lokasi, titik kumpul + area eksplorasi, status anggota,
@@ -77,6 +82,8 @@ public class MapFragment extends Fragment {
     private List<double[]> routePts;
     private PlaceRef pendingNav;
     private boolean pendingMeeting;
+    /** Nomor marker itinerary yang sedang digambar (id item -> nomor). */
+    private final Map<String, Integer> itemNumbers = new HashMap<>();
 
     @Nullable
     @Override
@@ -100,6 +107,11 @@ public class MapFragment extends Fragment {
             public void onAction(MemberStatusAdapter.Row row) {
                 contact(row);
             }
+
+            @Override
+            public boolean onLongRow(MemberStatusAdapter.Row row) {
+                return memberMenu(row);
+            }
         });
         b.members.setLayoutManager(new LinearLayoutManager(requireContext()));
         b.members.setAdapter(adapter);
@@ -120,6 +132,8 @@ public class MapFragment extends Fragment {
         });
         b.remindButton.setOnClickListener(v -> remind());
         b.navStop.setOnClickListener(v -> stopNavigation());
+        b.goMeeting.setOnClickListener(v -> navigateToMeeting());
+        b.goOrganizer.setOnClickListener(v -> navigateToOrganizer());
         ViewCompat.setOnApplyWindowInsetsListener(b.wheelSpace, (v, insets) -> {
             Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
             ViewGroup.LayoutParams lp = v.getLayoutParams();
@@ -134,6 +148,7 @@ public class MapFragment extends Fragment {
             style = s;
             MapKit.onFeatureClick(m, (layer, id) -> {
                 if (MapKit.LAYER_PEOPLE.equals(layer)) focusMember(id);
+                else if (MapKit.LAYER_POINTS.equals(layer)) onPointClick(id);
             });
             render();
             if (pendingNav != null) navigateTo(pendingNav);
@@ -266,6 +281,7 @@ public class MapFragment extends Fragment {
         }
         adapter.submit(filtered);
         bindTimer();
+        bindBackToGroup();
         drawMap(rows, s, archived);
     }
 
@@ -316,11 +332,13 @@ public class MapFragment extends Fragment {
         }
         Event e = vm.currentEvent();
         List<double[]> path = new ArrayList<>();
+        itemNumbers.clear();
         if ((showItinerary || archived) && e != null) {
             int i = 1;
             for (ItineraryItem it : vm.itineraryList()) {
                 boolean today = it.start() != null && it.start().atZone(e.zone()).toLocalDate().equals(e.today());
                 if (!it.hasLocation() || (!archived && !today)) continue;
+                itemNumbers.put(it.id, i);
                 points.add(MapKit.point(it.lat, it.lng, it.id, String.valueOf(i++),
                         MapKit.hex(ContextCompat.getColor(requireContext(), R.color.jk_teal_mid)), archived ? it.title : null, 9f));
                 path.add(new double[]{it.lat, it.lng});
@@ -384,13 +402,110 @@ public class MapFragment extends Fragment {
             startNavigation(s.meetingLat, s.meetingLng, s.meetingName);
             return;
         }
-        for (ItineraryItem it : vm.itineraryList()) {
-            if (it.isMeetingPoint && it.hasLocation()) {
-                startNavigation(it.lat, it.lng, it.placeName != null ? it.placeName : it.title);
-                return;
-            }
+        ItineraryItem it = vm.activeMeetingItem();
+        if (it != null) {
+            startNavigation(it.lat, it.lng, placeName(it));
+            return;
         }
         Ui.toast(requireContext(), R.string.map_no_meeting);
+    }
+
+    /** Ke organizer tujuan navigasi (organizer utama atau yang ditunjuk). */
+    public void navigateToOrganizer() {
+        Event e = vm.currentEvent();
+        if (e == null) return;
+        navigateToMember(e.navTargetId());
+    }
+
+    private static String placeName(ItineraryItem it) {
+        return it.placeName != null && !it.placeName.isEmpty() ? it.placeName : it.title;
+    }
+
+    // ---------- kembali ke rombongan ----------
+
+    private void bindBackToGroup() {
+        if (b == null) return;
+        Event e = vm.currentEvent();
+        if (e == null || e.isArchived() || navTarget != null) {
+            Ui.show(b.backToGroup, false);
+            return;
+        }
+        // titik kumpul: free time dulu, lalu meeting point dari jadwal
+        FreeTimeSession s = vm.runningFreeTime();
+        ItineraryItem it = s == null ? vm.activeMeetingItem() : null;
+        boolean showMeeting = s != null || it != null;
+        Ui.show(b.goMeeting, showMeeting);
+        if (showMeeting) {
+            String name = s != null ? s.meetingName : placeName(it);
+            double lat = s != null ? s.meetingLat : it.lat, lng = s != null ? s.meetingLng : it.lng;
+            String sub = name;
+            if (me != null) sub = getString(R.string.fmt_dot_join, sub, Fmt.distance(requireContext(), Geo.distanceM(me[0], me[1], lat, lng)));
+            if (s != null) sub = getString(R.string.fmt_dot_join, sub, getString(R.string.map_nav_meet_at, Fmt.time(requireContext(), s.end(), e.zone())));
+            b.goMeetingSub.setText(sub);
+        }
+        // organizer (bukan saya sendiri)
+        String orgId = e.navTargetId();
+        boolean showOrg = orgId != null && !orgId.equals(Fs.uid());
+        Ui.show(b.goOrganizer, showOrg);
+        if (showOrg) {
+            String name = UserDirectory.name(orgId, getString(R.string.role_organizer));
+            Avatars.bind(b.organizerAvatar, orgId, name);
+            MemberLocation l = vm.locationOf(orgId);
+            String sub = name;
+            if (l == null || !l.isLive()) sub = getString(R.string.fmt_dot_join, name, getString(R.string.map_organizer_no_location));
+            else if (me != null) sub = getString(R.string.fmt_dot_join, name, Fmt.distance(requireContext(), Geo.distanceM(me[0], me[1], l.lat, l.lng)));
+            b.goOrganizerSub.setText(sub);
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) b.goMeeting.getLayoutParams();
+        lp.setMarginEnd(showOrg ? Ui.dp(requireContext(), 8) : 0);
+        b.goMeeting.setLayoutParams(lp);
+        Ui.show(b.backToGroup, showMeeting || showOrg);
+    }
+
+    // ---------- marker & daftar anggota ----------
+
+    /** Klik marker titik kumpul / destinasi itinerary di peta. */
+    private void onPointClick(String id) {
+        if (MEETING_ID.equals(id)) {
+            navigateToMeeting();
+            return;
+        }
+        ItineraryItem it = null;
+        for (ItineraryItem x : vm.itineraryList()) if (x.id != null && x.id.equals(id)) it = x;
+        if (it == null || !it.hasLocation()) return;
+        final ItineraryItem item = it;
+        Event e = vm.currentEvent();
+        ZoneId zone = e != null ? e.zone() : ZoneId.systemDefault();
+        Integer n = itemNumbers.get(id);
+        String title = n != null ? getString(R.string.map_item_title, n, item.title) : item.title;
+        String time = item.start() == null ? "" : item.end() == null
+                ? Fmt.time(requireContext(), item.start(), zone)
+                : getString(R.string.fmt_range, Fmt.time(requireContext(), item.start(), zone), Fmt.time(requireContext(), item.end(), zone));
+        String msg = placeName(item);
+        if (!time.isEmpty()) msg = getString(R.string.fmt_dot_join, time, msg);
+        if (me != null) msg = getString(R.string.fmt_dot_join, msg, Fmt.distance(requireContext(), Geo.distanceM(me[0], me[1], item.lat, item.lng)));
+        if (item.isMeetingPoint) msg = msg + "\n" + getString(R.string.itin_meeting_point, placeName(item));
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(title)
+                .setMessage(msg)
+                .setNegativeButton(R.string.close, null)
+                .setNeutralButton(R.string.map_item_detail, (d, w) -> {
+                    PlaceRef p = PlaceRef.of(item.id, placeName(item), item.category, item.lat, item.lng, null);
+                    startActivity(PlaceDetailActivity.intent(requireContext(), vm.eventId(), p, null));
+                })
+                .setPositiveButton(R.string.place_navigate, (d, w) -> startNavigation(item.lat, item.lng, placeName(item)))
+                .show();
+    }
+
+    /** Organizer: tekan lama nama anggota -> navigasi ke lokasinya (tanpa perlu SOS). */
+    private boolean memberMenu(MemberStatusAdapter.Row row) {
+        if (!vm.isOrganizer() || vm.isArchived() || row.uid.equals(Fs.uid())) return false;
+        String name = UserDirectory.name(row.uid, getString(R.string.someone));
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(name)
+                .setItems(new String[]{getString(R.string.map_member_navigate, name)}, (d, w) -> navigateToMember(row.uid))
+                .show();
+        return true;
     }
 
     public void navigateTo(PlaceRef p) {
@@ -417,6 +532,7 @@ public class MapFragment extends Fragment {
         navName = name;
         routePts = null;
         Ui.show(b.navCard, true);
+        Ui.show(b.backToGroup, false);
         bindNavCard();
         ((EventHubActivity) requireActivity()).withLocation(() -> LocationHelper.current(requireContext(), loc -> {
             if (b == null || navTarget == null) return;

@@ -34,6 +34,11 @@ public class MemberStatusAdapter extends RecyclerView.Adapter<MemberStatusAdapte
         void onRow(Row row);
 
         void onAction(Row row);
+
+        /** Tekan lama baris. Kembalikan true kalau ditangani. */
+        default boolean onLongRow(Row row) {
+            return false;
+        }
     }
 
     private final List<Row> rows = new ArrayList<>();
@@ -98,6 +103,7 @@ public class MemberStatusAdapter extends RecyclerView.Adapter<MemberStatusAdapte
         h.b.action.setContentDescription(c.getString(urgent && r.phone != null ? R.string.members_call : R.string.tab_chat));
         h.b.action.setOnClickListener(v -> listener.onAction(r));
         h.b.getRoot().setOnClickListener(v -> listener.onRow(r));
+        h.b.getRoot().setOnLongClickListener(v -> listener.onLongRow(r));
     }
 
     @Override

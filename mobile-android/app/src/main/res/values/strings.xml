@@ -725,4 +725,12 @@
     <string name="meeting_pinned_tap">Tap untuk navigasi</string>
     <string name="meeting_navigate">Navigasi ›</string>
     <string name="meeting_empty_organizer">Tambahkan foto dan catatan supaya anggota mudah menemukan titik kumpul. Otomatis dikirim ke chat dan di-pin.</string>
+
+    <!-- ===== Peta: kembali ke rombongan, marker destinasi, navigasi ke anggota ===== -->
+    <string name="map_go_meeting">Ke titik kumpul</string>
+    <string name="map_go_organizer">Ke organizer</string>
+    <string name="map_organizer_no_location">lokasi belum dibagikan</string>
+    <string name="map_item_title">%1$d · %2$s</string>
+    <string name="map_item_detail">Detail</string>
+    <string name="map_member_navigate">Navigasi ke %1$s</string>
 </resources>

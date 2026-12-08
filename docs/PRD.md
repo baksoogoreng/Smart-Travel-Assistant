@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| Versi dokumen | 0.11 (draft) |
-| Tanggal | 1 Desember 2026 |
+| Versi dokumen | 0.12 (draft) |
+| Tanggal | 8 Desember 2026 |
 | Tim | 2 orang |
 | Timeline | 7 hari (1 minggu) |
 | Platform | Android native (Java) |
@@ -34,7 +34,7 @@
 - **Voice**: transkrip otomatis voice message/pengumuman (Gemini, `POST /ai/transcribe`); layar **walkie-talkie** penuh dengan opsi "Kirim sebagai pengumuman".
 - **SOS**: tombol SOS per Event (tahan 3 detik) + guncang (semua Event); kirim baterai; layar penerima (jarak, baterai, navigasi, telepon, chat); **Tandai sudah aman** (organizer/pengirim, `sosAlerts`); **nomor darurat lokal** per negara.
 - **Peta Live organizer**: filter Semua/Belum kembali/Di luar area, status anggota (Di luar area, Lokasi mati, Dalam area, Sudah kembali), peringatan keluar area, **Ingatkan anggota yang belum kembali** (`/remind`).
-- **Aktivitas**: milestone 5K/10K/20K, tempat dikunjungi, **peringkat langkah di grup** (`/leaderboard`), "Kembali ke rombongan" (ke titik kumpul / lokasi organizer).
+- **Aktivitas**: milestone 5K/10K/20K, tempat dikunjungi, **peringkat langkah di grup** (`/leaderboard`). ("Kembali ke rombongan" pindah ke tab Peta di v0.12.)
 - **Kamera**: mode Foto/Milestone/Bersama, pilihan frame (milestone & kota), caption otomatis.
 - **Rekap**: stories per hari & milestone (tap kiri/kanan, tahan untuk jeda), **balas** (pesan chat dengan `replyTo`) dan **like** story, simpan ke galeri, album polaroid dengan filter.
 - **Geofence** check-in & keluar area dihitung di foreground service share lokasi (tanpa izin lokasi background).
@@ -57,6 +57,12 @@
 - **Album ≠ chat:** foto dari kamera hanya masuk album; ke chat hanya kalau dibagikan manual dari story/album.
 - **Voice message lepas dari Live:** tombol mic di chat selalu merekam voice message biasa (F5), tidak perlu bicara live dulu. Bicara live hanya dari layar walkie-talkie. Agora hanya membuka mic saat sedang bicara, dan koneksi live dilepas saat walkie-talkie ditutup kalau toggle Dengar Live mati.
 - **Perekaman voice message (fix):** selama Live tersambung, voice message direkam lewat Agora (mic tidak dikirim ke channel), bukan MediaRecorder, supaya tidak berebut mic (penyebab VN sering gagal/hening sampai PTT dipakai dulu). Rekaman PTT & VN hanya berisi suara mic sendiri. Rekaman yang hening total tidak dikirim dan user diberi tahu.
+
+**Perubahan v0.12 (revisi uji tim, 8 Des):**
+- **Marker destinasi bisa diketuk:** di tab Peta, ketuk marker bernomor (destinasi itinerary hari ini) → kartu info (jam, tempat, jarak) dengan tombol **Navigasi ke sini** (rute jalan kaki + kompas) dan **Detail**. Ketuk marker titik kumpul → langsung navigasi.
+- **"Kembali ke rombongan" pindah ke tab Peta** (dari halaman Aktivitas): dua kartu di atas daftar anggota, **Ke titik kumpul** dan **Ke organizer** (organizer utama atau yang ditunjuk). Disembunyikan selama navigasi berjalan.
+- **Organizer navigasi ke anggota tanpa SOS:** di tab Peta, organizer **tekan lama nama anggota** di daftar → opsi **Navigasi ke {nama}** (rute ke lokasi live terakhir anggota).
+- **Meeting point per jadwal:** meeting point tidak hanya untuk free time. Item itinerary bertanda meeting point yang **sedang berlangsung** bisa dinavigasi: label "📍 Meeting point" di kartu Jadwal bisa diketuk (**Navigasi ›**), dan kartu **Ke titik kumpul** di Peta memakainya. Urutan titik kumpul: free time berjalan → meeting point jadwal yang sedang berlangsung → meeting point jadwal berikutnya hari ini.
 
 ---
 
@@ -215,7 +221,7 @@ Semua fitur di plan tetap masuk, tapi dibuat dalam versi yang realistis untuk 1 
 
 ### F3. Itinerary & Rundown (tab Jadwal)
 - Hanya organizer yang mengisi itinerary: judul, waktu mulai–selesai, lokasi (pilih di peta atau cari lewat Nominatim), catatan. Member tidak punya fitur usulan di app; usulan disampaikan lewat chat atau langsung ke organizer.
-- Satu item bisa ditandai sebagai **meeting point**.
+- Satu item bisa ditandai sebagai **meeting point**. Selama item itu berlangsung, label meeting point di kartu Jadwal bisa diketuk untuk navigasi, dan tab Peta memakainya sebagai tujuan "Ke titik kumpul".
 - Organizer bisa **menambah, mengubah, dan menghapus item kapan saja, termasuk saat Event berlangsung** (misal karena hujan atau ada permintaan dadakan dari member).
 - Member melihat itinerary yang otomatis ter-update secara real-time (Firestore listener).
 - Setiap perubahan otomatis diposting sebagai pesan sistem di chat ("Makan siang dipindah dari 12.00 ke 12.30").
@@ -270,6 +276,9 @@ Lapisan tambahan di atas F5. F5 wajib selesai dulu. **v0.11:** bicara live hanya
 ### F6. Live Location & Peta Anggota (tab Peta)
 - Toggle **Share Lokasi** di top bar Event. Saat aktif, foreground service mengirim lokasi setiap ±20 detik atau setiap berpindah 15 meter.
 - Peta menampilkan marker anggota yang sedang share (nama, foto, kapan terakhir update), marker meeting point, dan lokasi item itinerary.
+- Marker destinasi itinerary bisa diketuk → **Navigasi ke sini** / Detail. Marker titik kumpul → navigasi.
+- **Kembali ke rombongan:** kartu **Ke titik kumpul** (free time berjalan, atau meeting point jadwal yang sedang berlangsung/berikutnya hari ini) dan **Ke organizer** (organizer utama atau yang ditunjuk).
+- **Organizer:** tekan lama nama anggota di daftar status → **Navigasi ke {nama}**, tanpa menunggu SOS.
 - Notifikasi permanen selama share aktif, supaya pengguna sadar lokasinya sedang dibagikan.
 - Share lokasi berlaku per Event. Menyalakan di Event A tidak berarti terlihat di Event B.
 

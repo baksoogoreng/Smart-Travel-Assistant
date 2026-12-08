@@ -278,6 +278,25 @@ public class EventViewModel extends ViewModel {
         return list == null ? Collections.emptyList() : list;
     }
 
+    /**
+     * Meeting point dari jadwal (bukan free time): item bertanda meeting point yang sedang
+     * berlangsung; kalau tidak ada, yang berikutnya hari ini.
+     */
+    @Nullable
+    public ItineraryItem activeMeetingItem() {
+        Event e = currentEvent();
+        if (e == null || e.isArchived()) return null;
+        java.time.Instant now = java.time.Instant.now();
+        ItineraryItem next = null;
+        for (ItineraryItem it : itineraryList()) {
+            if (!it.isMeetingPoint || !it.hasLocation() || it.start() == null) continue;
+            if (it.isNow(now)) return it;
+            boolean today = it.start().atZone(e.zone()).toLocalDate().equals(e.today());
+            if (today && it.start().isAfter(now) && (next == null || it.start().isBefore(next.start()))) next = it;
+        }
+        return next;
+    }
+
     private void stop() {
         for (ListenerRegistration r : regs) r.remove();
         regs.clear();
