@@ -485,16 +485,18 @@ public class MapFragment extends Fragment {
         if (!time.isEmpty()) msg = getString(R.string.fmt_dot_join, time, msg);
         if (me != null) msg = getString(R.string.fmt_dot_join, msg, Fmt.distance(requireContext(), Geo.distanceM(me[0], me[1], item.lat, item.lng)));
         if (item.isMeetingPoint) msg = msg + "\n" + getString(R.string.itin_meeting_point, placeName(item));
-        new MaterialAlertDialogBuilder(requireContext())
+        // Rute antar destinasi tidak perlu (rombongan bergerak bersama, jaraknya jauh untuk jalan kaki);
+        // navigasi hanya kalau item ini meeting point.
+        MaterialAlertDialogBuilder dlg = new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(title)
                 .setMessage(msg)
                 .setNegativeButton(R.string.close, null)
                 .setNeutralButton(R.string.map_item_detail, (d, w) -> {
                     PlaceRef p = PlaceRef.of(item.id, placeName(item), item.category, item.lat, item.lng, null);
                     startActivity(PlaceDetailActivity.intent(requireContext(), vm.eventId(), p, null));
-                })
-                .setPositiveButton(R.string.place_navigate, (d, w) -> startNavigation(item.lat, item.lng, placeName(item)))
-                .show();
+                });
+        if (item.isMeetingPoint) dlg.setPositiveButton(R.string.map_go_meeting, (d, w) -> startNavigation(item.lat, item.lng, placeName(item)));
+        dlg.show();
     }
 
     /** Organizer: tekan lama nama anggota -> navigasi ke lokasinya (tanpa perlu SOS). */

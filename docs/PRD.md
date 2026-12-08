@@ -59,7 +59,7 @@
 - **Perekaman voice message (fix):** selama Live tersambung, voice message direkam lewat Agora (mic tidak dikirim ke channel), bukan MediaRecorder, supaya tidak berebut mic (penyebab VN sering gagal/hening sampai PTT dipakai dulu). Rekaman PTT & VN hanya berisi suara mic sendiri. Rekaman yang hening total tidak dikirim dan user diberi tahu.
 
 **Perubahan v0.12 (revisi uji tim, 8 Des):**
-- **Marker destinasi bisa diketuk:** di tab Peta, ketuk marker bernomor (destinasi itinerary hari ini) → kartu info (jam, tempat, jarak) dengan tombol **Navigasi ke sini** (rute jalan kaki + kompas) dan **Detail**. Ketuk marker titik kumpul → langsung navigasi.
+- **Marker destinasi bisa diketuk:** di tab Peta, ketuk marker bernomor (destinasi itinerary hari ini) → kartu info (jam, tempat, jarak) + **Detail**. **Tidak ada navigasi antar destinasi**: rute di app selalu jalan kaki dan rombongan berpindah destinasi bersama, jadi navigasi hanya untuk kembali ke rombongan. Pengecualian: item bertanda meeting point punya tombol **Ke titik kumpul**. Ketuk marker titik kumpul free time → langsung navigasi.
 - **"Kembali ke rombongan" pindah ke tab Peta** (dari halaman Aktivitas): dua kartu di atas daftar anggota, **Ke titik kumpul** dan **Ke organizer** (organizer utama atau yang ditunjuk). Disembunyikan selama navigasi berjalan.
 - **Organizer navigasi ke anggota tanpa SOS:** di tab Peta, organizer **tekan lama nama anggota** di daftar → opsi **Navigasi ke {nama}** (rute ke lokasi live terakhir anggota).
 - **Meeting point per jadwal:** meeting point tidak hanya untuk free time. Item itinerary bertanda meeting point yang **sedang berlangsung** bisa dinavigasi: label "📍 Meeting point" di kartu Jadwal bisa diketuk (**Navigasi ›**), dan kartu **Ke titik kumpul** di Peta memakainya. Urutan titik kumpul: free time berjalan → meeting point jadwal yang sedang berlangsung → meeting point jadwal berikutnya hari ini.
@@ -276,7 +276,7 @@ Lapisan tambahan di atas F5. F5 wajib selesai dulu. **v0.11:** bicara live hanya
 ### F6. Live Location & Peta Anggota (tab Peta)
 - Toggle **Share Lokasi** di top bar Event. Saat aktif, foreground service mengirim lokasi setiap ±20 detik atau setiap berpindah 15 meter.
 - Peta menampilkan marker anggota yang sedang share (nama, foto, kapan terakhir update), marker meeting point, dan lokasi item itinerary.
-- Marker destinasi itinerary bisa diketuk → **Navigasi ke sini** / Detail. Marker titik kumpul → navigasi.
+- Marker destinasi itinerary bisa diketuk → info + Detail (tanpa navigasi antar destinasi; rute selalu jalan kaki). Marker titik kumpul / item meeting point → navigasi.
 - **Kembali ke rombongan:** kartu **Ke titik kumpul** (free time berjalan, atau meeting point jadwal yang sedang berlangsung/berikutnya hari ini) dan **Ke organizer** (organizer utama atau yang ditunjuk).
 - **Organizer:** tekan lama nama anggota di daftar status → **Navigasi ke {nama}**, tanpa menunggu SOS.
 - Notifikasi permanen selama share aktif, supaya pengguna sadar lokasinya sedang dibagikan.
