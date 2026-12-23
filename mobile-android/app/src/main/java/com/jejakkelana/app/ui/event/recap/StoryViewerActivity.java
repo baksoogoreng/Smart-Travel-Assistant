@@ -286,6 +286,7 @@ public class StoryViewerActivity extends AppCompatActivity {
         Ui.toast(this, R.string.story_shared);
     }
 
+
     private void download() {
         Photo p = current();
         if (p == null) return;
